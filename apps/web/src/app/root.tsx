@@ -219,12 +219,16 @@ export const ClientOnly: React.FC<ClientOnlyProps> = ({ loader }) => {
     setIsMounted(true);
   }, []);
 
-  if (!isMounted) return null;
-
+  // Return a placeholder div on server to prevent hydration mismatch
+  // The div will be replaced with actual content on client
   return (
-    <ErrorBoundaryWrapper>
-      <LoaderWrapper loader={loader} />
-    </ErrorBoundaryWrapper>
+    <div suppressHydrationWarning>
+      {isMounted ? (
+        <ErrorBoundaryWrapper>
+          <LoaderWrapper loader={loader} />
+        </ErrorBoundaryWrapper>
+      ) : null}
+    </div>
   );
 };
 
@@ -371,7 +375,7 @@ export function Layout({ children }: { children: ReactNode }) {
     }
   }, [pathname]);
   return (
-    <html lang="en">
+    <html lang="en" suppressHydrationWarning>
       <head>
         <meta charSet="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -381,7 +385,7 @@ export function Layout({ children }: { children: ReactNode }) {
         <link rel="icon" href="/src/__create/favicon.png" />
         <LoadFonts />
       </head>
-      <body>
+      <body suppressHydrationWarning>
         <ClientOnly loader={() => children} />
         <HotReloadIndicator />
         <Toaster position="bottom-right" />

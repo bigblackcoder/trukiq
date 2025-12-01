@@ -168,12 +168,24 @@ export function ProfitTrendChart({ data = [], timeRange, isLoading }) {
 function SimpleLineChart({ data, maxValue, viewMode }) {
   if (data.length === 0) return null;
 
+  // Use viewBox coordinates (0-100) instead of percentages for SVG points
   const getY = (value) => {
     const normalized = (value + maxValue) / (2 * maxValue);
     return (1 - normalized) * 100;
   };
 
   const zeroLineY = getY(0);
+
+  // Generate points as numeric values for SVG (using viewBox 0-100)
+  const linePoints = data
+    .map((d, i) => {
+      const x = (i / (data.length - 1 || 1)) * 100;
+      const y = getY(d.value);
+      return `${x},${y}`;
+    })
+    .join(" ");
+
+  const areaPoints = `0,${zeroLineY} ${linePoints} 100,${zeroLineY}`;
 
   return (
     <div className="relative w-full h-full">
@@ -191,53 +203,42 @@ function SimpleLineChart({ data, maxValue, viewMode }) {
       </div>
 
       {/* Data Points and Line */}
-      <svg className="absolute inset-0 w-full h-full overflow-visible ml-8">
+      <svg
+        className="absolute inset-0 w-full h-full overflow-visible ml-8"
+        viewBox="0 0 100 100"
+        preserveAspectRatio="none"
+      >
+        {/* Area Fill */}
+        <polygon
+          fill={viewMode === "cumulative" ? "rgba(34, 197, 94, 0.1)" : "rgba(59, 130, 246, 0.1)"}
+          points={areaPoints}
+        />
+
         {/* Line */}
         <polyline
           fill="none"
           stroke={viewMode === "cumulative" ? "#22c55e" : "#3b82f6"}
-          strokeWidth="2"
-          points={data
-            .map((d, i) => {
-              const x = (i / (data.length - 1 || 1)) * 100;
-              const y = getY(d.value);
-              return `${x}%,${y}%`;
-            })
-            .join(" ")}
+          strokeWidth="0.5"
+          vectorEffect="non-scaling-stroke"
+          points={linePoints}
         />
+      </svg>
 
-        {/* Area Fill */}
-        <polygon
-          fill={viewMode === "cumulative" ? "rgba(34, 197, 94, 0.1)" : "rgba(59, 130, 246, 0.1)"}
-          points={`
-            0%,${zeroLineY}%
-            ${data
-              .map((d, i) => {
-                const x = (i / (data.length - 1 || 1)) * 100;
-                const y = getY(d.value);
-                return `${x}%,${y}%`;
-              })
-              .join(" ")}
-            100%,${zeroLineY}%
-          `}
-        />
-
-        {/* Data Points */}
+      {/* Data Points (separate SVG to maintain circle size) */}
+      <svg className="absolute inset-0 w-full h-full overflow-visible ml-8">
         {data.map((d, i) => {
           const x = (i / (data.length - 1 || 1)) * 100;
           const y = getY(d.value);
           return (
-            <g key={i}>
-              <circle
-                cx={`${x}%`}
-                cy={`${y}%`}
-                r="4"
-                fill="white"
-                stroke={viewMode === "cumulative" ? "#22c55e" : "#3b82f6"}
-                strokeWidth="2"
-              />
-              {/* Tooltip on hover would go here */}
-            </g>
+            <circle
+              key={i}
+              cx={`${x}%`}
+              cy={`${y}%`}
+              r="4"
+              fill="white"
+              stroke={viewMode === "cumulative" ? "#22c55e" : "#3b82f6"}
+              strokeWidth="2"
+            />
           );
         })}
       </svg>
