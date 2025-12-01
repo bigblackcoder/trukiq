@@ -15,6 +15,12 @@ function getAllowedOrigin() {
 	return process.env.NODE_ENV === 'production' ? null : 'http://localhost:3001';
 }
 
+// Check if cookies should be secure (HTTPS)
+function isSecureCookie() {
+	const authUrl = process.env.AUTH_URL;
+	return authUrl ? authUrl.startsWith('https') : false;
+}
+
 export async function GET(request) {
 	const allowedOrigin = getAllowedOrigin();
 
@@ -23,17 +29,19 @@ export async function GET(request) {
 		return new Response('Server configuration error', { status: 500 });
 	}
 
+	const secureCookie = isSecureCookie();
+
 	const [token, jwt] = await Promise.all([
 		getToken({
 			req: request,
 			secret: process.env.AUTH_SECRET,
-			secureCookie: process.env.AUTH_URL.startsWith('https'),
+			secureCookie,
 			raw: true,
 		}),
 		getToken({
 			req: request,
 			secret: process.env.AUTH_SECRET,
-			secureCookie: process.env.AUTH_URL.startsWith('https'),
+			secureCookie,
 		}),
 	]);
 

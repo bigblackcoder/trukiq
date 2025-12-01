@@ -1,16 +1,25 @@
 import { getToken } from '@auth/core/jwt';
+
+// Check if cookies should be secure (HTTPS)
+function isSecureCookie() {
+	const authUrl = process.env.AUTH_URL;
+	return authUrl ? authUrl.startsWith('https') : false;
+}
+
 export async function GET(request) {
+	const secureCookie = isSecureCookie();
+
 	const [token, jwt] = await Promise.all([
 		getToken({
 			req: request,
 			secret: process.env.AUTH_SECRET,
-			secureCookie: process.env.AUTH_URL.startsWith('https'),
+			secureCookie,
 			raw: true,
 		}),
 		getToken({
 			req: request,
 			secret: process.env.AUTH_SECRET,
-			secureCookie: process.env.AUTH_URL.startsWith('https'),
+			secureCookie,
 		}),
 	]);
 
