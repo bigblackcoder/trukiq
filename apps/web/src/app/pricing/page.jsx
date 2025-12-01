@@ -1,0 +1,236 @@
+"use client";
+
+import { useState } from "react";
+import { useSession } from "@auth/create/react";
+import { Check, Zap, Building2, Rocket, Loader2 } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { cn } from "@/lib/utils";
+
+const PLANS = [
+  {
+    id: "free",
+    name: "Free",
+    description: "Try TrukIQ with limited features",
+    price: 0,
+    interval: "forever",
+    features: [
+      "1 truck",
+      "3 load analyses per month",
+      "Basic dashboard",
+      "Community support",
+    ],
+    limitations: [
+      "No AI recommendations",
+      "No fuel optimization",
+      "No route planning",
+    ],
+    cta: "Current Plan",
+    popular: false,
+  },
+  {
+    id: "pro",
+    name: "Pro",
+    description: "For owner-operators who want to maximize profits",
+    price: 39,
+    interval: "month",
+    priceId: "price_pro_monthly", // Replace with actual Stripe Price ID
+    features: [
+      "Unlimited trucks",
+      "Unlimited load analyses",
+      "AI profit recommendations",
+      "Fuel price optimization",
+      "Route planning with grade intelligence",
+      "Real-time telemetry",
+      "Email support",
+      "Mobile access",
+    ],
+    cta: "Start Pro Trial",
+    popular: true,
+  },
+  {
+    id: "fleet",
+    name: "Fleet",
+    description: "For fleet managers with multiple drivers",
+    price: 99,
+    interval: "month",
+    priceId: "price_fleet_monthly", // Replace with actual Stripe Price ID
+    features: [
+      "Everything in Pro",
+      "Up to 25 trucks",
+      "Multi-user access",
+      "Driver performance tracking",
+      "Fleet analytics dashboard",
+      "API access",
+      "Priority support",
+      "Custom integrations",
+    ],
+    cta: "Contact Sales",
+    popular: false,
+  },
+];
+
+export default function PricingPage() {
+  const { data: session } = useSession();
+  const [loadingPlan, setLoadingPlan] = useState(null);
+
+  const handleSubscribe = async (plan) => {
+    if (plan.id === "free") return;
+    if (plan.id === "fleet") {
+      window.location.href = "mailto:sales@trukiq.com?subject=Fleet Plan Inquiry";
+      return;
+    }
+
+    setLoadingPlan(plan.id);
+
+    try {
+      const response = await fetch("/api/stripe/checkout", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          priceId: plan.priceId,
+          email: session?.user?.email,
+        }),
+      });
+
+      const data = await response.json();
+
+      if (data.url) {
+        window.location.href = data.url;
+      } else {
+        alert("Failed to create checkout session. Please try again.");
+      }
+    } catch (error) {
+      console.error("Checkout error:", error);
+      alert("Something went wrong. Please try again.");
+    } finally {
+      setLoadingPlan(null);
+    }
+  };
+
+  return (
+    <div className="min-h-screen bg-gradient-to-b from-background to-muted/30">
+      {/* Header */}
+      <div className="container mx-auto px-4 py-16 text-center">
+        <Badge variant="secondary" className="mb-4">
+          <Zap className="w-3 h-3 mr-1" />
+          Launch Special
+        </Badge>
+        <h1 className="text-4xl md:text-5xl font-bold mb-4">
+          Simple, Transparent Pricing
+        </h1>
+        <p className="text-xl text-muted-foreground max-w-2xl mx-auto">
+          Start free, upgrade when you're ready. No hidden fees, cancel anytime.
+        </p>
+      </div>
+
+      {/* Pricing Cards */}
+      <div className="container mx-auto px-4 pb-16">
+        <div className="grid md:grid-cols-3 gap-8 max-w-5xl mx-auto">
+          {PLANS.map((plan) => (
+            <Card
+              key={plan.id}
+              className={cn(
+                "relative flex flex-col",
+                plan.popular && "border-primary shadow-lg scale-105"
+              )}
+            >
+              {plan.popular && (
+                <div className="absolute -top-3 left-1/2 -translate-x-1/2">
+                  <Badge className="bg-primary text-primary-foreground">
+                    Most Popular
+                  </Badge>
+                </div>
+              )}
+
+              <CardHeader className="text-center pb-2">
+                <div className="mx-auto mb-2 p-3 rounded-full bg-primary/10 w-fit">
+                  {plan.id === "free" && <Rocket className="w-6 h-6 text-primary" />}
+                  {plan.id === "pro" && <Zap className="w-6 h-6 text-primary" />}
+                  {plan.id === "fleet" && <Building2 className="w-6 h-6 text-primary" />}
+                </div>
+                <CardTitle className="text-2xl">{plan.name}</CardTitle>
+                <CardDescription>{plan.description}</CardDescription>
+              </CardHeader>
+
+              <CardContent className="flex-1 flex flex-col">
+                {/* Price */}
+                <div className="text-center mb-6">
+                  <span className="text-4xl font-bold">${plan.price}</span>
+                  {plan.price > 0 && (
+                    <span className="text-muted-foreground">/{plan.interval}</span>
+                  )}
+                </div>
+
+                {/* Features */}
+                <ul className="space-y-3 mb-6 flex-1">
+                  {plan.features.map((feature, i) => (
+                    <li key={i} className="flex items-start gap-2">
+                      <Check className="w-5 h-5 text-green-500 shrink-0 mt-0.5" />
+                      <span className="text-sm">{feature}</span>
+                    </li>
+                  ))}
+                  {plan.limitations?.map((limitation, i) => (
+                    <li key={i} className="flex items-start gap-2 text-muted-foreground">
+                      <span className="w-5 h-5 shrink-0 mt-0.5 text-center">-</span>
+                      <span className="text-sm line-through">{limitation}</span>
+                    </li>
+                  ))}
+                </ul>
+
+                {/* CTA Button */}
+                <Button
+                  onClick={() => handleSubscribe(plan)}
+                  disabled={plan.id === "free" || loadingPlan === plan.id}
+                  variant={plan.popular ? "default" : "outline"}
+                  className="w-full"
+                  size="lg"
+                >
+                  {loadingPlan === plan.id ? (
+                    <>
+                      <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                      Processing...
+                    </>
+                  ) : (
+                    plan.cta
+                  )}
+                </Button>
+              </CardContent>
+            </Card>
+          ))}
+        </div>
+      </div>
+
+      {/* FAQ / Trust Section */}
+      <div className="container mx-auto px-4 pb-16">
+        <div className="max-w-2xl mx-auto text-center">
+          <h2 className="text-2xl font-bold mb-4">Frequently Asked Questions</h2>
+          <div className="text-left space-y-4">
+            <div className="p-4 bg-card rounded-lg border">
+              <h3 className="font-semibold mb-2">Can I cancel anytime?</h3>
+              <p className="text-muted-foreground text-sm">
+                Yes! Cancel your subscription anytime from your account settings.
+                You'll keep access until the end of your billing period.
+              </p>
+            </div>
+            <div className="p-4 bg-card rounded-lg border">
+              <h3 className="font-semibold mb-2">Do you offer a free trial?</h3>
+              <p className="text-muted-foreground text-sm">
+                The Pro plan includes a 7-day free trial. Cancel before the trial
+                ends and you won't be charged.
+              </p>
+            </div>
+            <div className="p-4 bg-card rounded-lg border">
+              <h3 className="font-semibold mb-2">What payment methods do you accept?</h3>
+              <p className="text-muted-foreground text-sm">
+                We accept all major credit cards (Visa, Mastercard, Amex) via Stripe's
+                secure payment processing.
+              </p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}

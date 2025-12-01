@@ -1,0 +1,15 @@
+# BMad Method Installation Manifest
+# Generated: $(date)
+version: 6.0.0-alpha
+bmad_folder: bmad
+
+modules:
+  - core
+  - bmm  # BMad Method
+  - cis  # Creative Intelligence Suite
+  - bmb  # BMad Builder
+
+installation:
+  date: "2025-11-26"
+  type: manual
+  status: complete

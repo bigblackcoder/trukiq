@@ -1,0 +1,324 @@
+import sql from "@/app/api/utils/sql";
+import { auth } from "@/auth";
+
+// Generate fuel management data
+function generateFuelManagement(telemetryData) {
+  const {
+    location_lat,
+    location_lng,
+    fuel_level,
+    fuel_efficiency,
+    total_weight,
+    speed,
+  } = telemetryData;
+
+  // Calculate current fuel stats
+  const tankCapacity = 300; // gallons
+  const currentFuelGallons = (fuel_level / 100) * tankCapacity;
+  const fuelRange = currentFuelGallons * fuel_efficiency;
+
+  // Generate nearby fuel stations (simulated)
+  const fuelStations = [
+    {
+      name: "Pilot Flying J",
+      distance: 15.2,
+      diesel_price: 3.89,
+      address: "1234 Highway 99, Bakersfield, CA",
+      amenities: ["showers", "restaurant", "parking"],
+      brand: "pilot",
+      rating: 4.2,
+    },
+    {
+      name: "Love's Travel Stop",
+      distance: 23.7,
+      diesel_price: 3.84,
+      address: "5678 Interstate Blvd, Fresno, CA",
+      amenities: ["showers", "laundry", "parking"],
+      brand: "loves",
+      rating: 4.1,
+    },
+    {
+      name: "TA TravelCenters",
+      distance: 31.4,
+      diesel_price: 3.92,
+      address: "9012 Truck Route, Modesto, CA",
+      amenities: ["showers", "restaurant", "maintenance"],
+      brand: "ta",
+      rating: 3.9,
+    },
+    {
+      name: "Independent Station",
+      distance: 8.3,
+      diesel_price: 3.79,
+      address: "3456 Main St, Visalia, CA",
+      amenities: ["parking"],
+      brand: "independent",
+      rating: 3.7,
+    },
+  ];
+
+  // Calculate cost optimizations
+  const cheapestStation = fuelStations.reduce((prev, curr) =>
+    curr.diesel_price < prev.diesel_price ? curr : prev,
+  );
+  const nearestStation = fuelStations.reduce((prev, curr) =>
+    curr.distance < prev.distance ? curr : prev,
+  );
+
+  // Fuel efficiency predictions based on current conditions
+  const baseEfficiency = fuel_efficiency;
+  const weightFactor = total_weight / 80000; // Normalized to 80k lbs
+  const speedFactor = speed > 65 ? (speed - 65) * 0.05 : 0; // Penalty above 65 mph
+
+  const predictedEfficiency = {
+    current: baseEfficiency,
+    at_55mph: baseEfficiency + 0.8 - weightFactor * 0.3,
+    at_65mph: baseEfficiency - weightFactor * 0.2,
+    at_75mph: baseEfficiency - 1.2 - weightFactor * 0.4 - speedFactor,
+  };
+
+  // Cost calculations
+  const fuelCostPer100Miles =
+    (100 / fuel_efficiency) * cheapestStation.diesel_price;
+  const monthlySavings = calculateMonthlySavings(fuelStations, fuel_efficiency);
+
+  // Generate fuel alerts
+  const alerts = [];
+
+  if (fuel_level < 25) {
+    alerts.push({
+      type: "warning",
+      message: "Low fuel level",
+      recommendation: `Fuel up within ${Math.round(fuelRange * 0.8)} miles`,
+      priority: "high",
+    });
+  }
+
+  if (fuel_level < 15) {
+    alerts.push({
+      type: "critical",
+      message: "Critical fuel level",
+      recommendation: "IMMEDIATE REFUEL REQUIRED",
+      priority: "critical",
+    });
+  }
+
+  // Find stations within range
+  const stationsInRange = fuelStations.filter(
+    (station) => station.distance < fuelRange * 0.9,
+  );
+
+  return {
+    current_status: {
+      fuel_level_percent: fuel_level,
+      fuel_gallons: Math.round(currentFuelGallons),
+      tank_capacity: tankCapacity,
+      range_miles: Math.round(fuelRange),
+      efficiency_mpg: fuel_efficiency,
+    },
+    fuel_stations: fuelStations.map((station) => ({
+      ...station,
+      in_range: station.distance < fuelRange * 0.9,
+      cost_to_fill: (tankCapacity - currentFuelGallons) * station.diesel_price,
+      detour_cost:
+        ((station.distance * 2) / fuel_efficiency) * station.diesel_price, // Round trip fuel cost
+    })),
+    recommendations: {
+      cheapest_station: cheapestStation,
+      nearest_station: nearestStation,
+      optimal_station: calculateOptimalStation(
+        fuelStations,
+        currentFuelGallons,
+        fuel_efficiency,
+      ),
+    },
+    efficiency_analysis: {
+      current_mpg: baseEfficiency,
+      predicted_efficiency: predictedEfficiency,
+      speed_impact: `Driving at ${speed} mph vs 65 mph costs $${((100 / predictedEfficiency.at_65mph - 100 / baseEfficiency) * cheapestStation.diesel_price).toFixed(2)} per 100 miles`,
+      weight_impact: `Current load reduces efficiency by ${(weightFactor * 0.5).toFixed(1)} MPG`,
+    },
+    cost_analysis: {
+      cost_per_100_miles: fuelCostPer100Miles.toFixed(2),
+      monthly_fuel_budget: ((fuelCostPer100Miles * 12000) / 100).toFixed(0), // Assume 12k miles/month
+      potential_monthly_savings: monthlySavings.toFixed(0),
+      best_price_station: cheapestStation.name,
+    },
+    alerts,
+    stations_in_range: stationsInRange.length,
+    emergency_stations: fuelStations.filter((s) => s.distance < 50).length,
+  };
+}
+
+// Calculate optimal station based on price and detour cost
+function calculateOptimalStation(stations, currentFuel, efficiency) {
+  return stations.reduce((optimal, station) => {
+    const fuelCost = (300 - currentFuel) * station.diesel_price; // Cost to fill
+    const detourCost =
+      ((station.distance * 2) / efficiency) * station.diesel_price; // Detour fuel cost
+    const totalCost = fuelCost + detourCost;
+
+    const optimalFuelCost = (300 - currentFuel) * optimal.diesel_price;
+    const optimalDetourCost =
+      ((optimal.distance * 2) / efficiency) * optimal.diesel_price;
+    const optimalTotalCost = optimalFuelCost + optimalDetourCost;
+
+    return totalCost < optimalTotalCost ? station : optimal;
+  });
+}
+
+// Calculate monthly savings potential
+function calculateMonthlySavings(stations, efficiency) {
+  const highPrice = Math.max(...stations.map((s) => s.diesel_price));
+  const lowPrice = Math.min(...stations.map((s) => s.diesel_price));
+  const monthlyGallons = 12000 / efficiency; // 12k miles per month
+  return (highPrice - lowPrice) * monthlyGallons;
+}
+
+// Get fuel management data for a truck
+export async function GET(request) {
+  try {
+    const session = await auth();
+    if (!session || !session.user?.id) {
+      return Response.json(
+        { error: "Authentication required" },
+        { status: 401 },
+      );
+    }
+
+    const { searchParams } = new URL(request.url);
+    const truck_id = searchParams.get("truck_id");
+
+    if (!truck_id) {
+      return Response.json(
+        { error: "truck_id parameter is required" },
+        { status: 400 },
+      );
+    }
+
+    const authUserId = session.user.id;
+
+    // Get user record linked to auth_user
+    const userRecord = await sql`
+      SELECT id FROM users WHERE auth_user_id = ${authUserId}
+    `;
+
+    if (userRecord.length === 0) {
+      return Response.json({ error: "User not found" }, { status: 404 });
+    }
+
+    const userId = userRecord[0].id;
+
+    // Verify the truck belongs to the authenticated user
+    const truckOwnership = await sql`
+      SELECT id FROM truck_profiles 
+      WHERE id = ${truck_id} AND user_id = ${userId}
+    `;
+
+    if (truckOwnership.length === 0) {
+      return Response.json(
+        { error: "Truck not found or access denied" },
+        { status: 403 },
+      );
+    }
+
+    // Get latest telemetry data for fuel calculations
+    const latestTelemetry = await sql`
+      SELECT * FROM telemetry_logs 
+      WHERE truck_id = ${truck_id}
+      ORDER BY timestamp DESC 
+      LIMIT 1
+    `;
+
+    if (latestTelemetry.length === 0) {
+      return Response.json(
+        { error: "No telemetry data found for truck" },
+        { status: 404 },
+      );
+    }
+
+    const fuelData = generateFuelManagement(latestTelemetry[0]);
+
+    return Response.json({
+      truck_id,
+      timestamp: new Date().toISOString(),
+      ...fuelData,
+    });
+  } catch (error) {
+    console.error("Error fetching fuel data:", error);
+    return Response.json(
+      { error: "Failed to fetch fuel management data" },
+      { status: 500 },
+    );
+  }
+}
+
+// Log fuel purchases and efficiency data
+export async function POST(request) {
+  try {
+    const session = await auth();
+    if (!session || !session.user?.id) {
+      return Response.json(
+        { error: "Authentication required" },
+        { status: 401 },
+      );
+    }
+
+    const {
+      truck_id,
+      station_name,
+      gallons,
+      cost_per_gallon,
+      total_cost,
+      location,
+    } = await request.json();
+
+    const authUserId = session.user.id;
+
+    // Get user record linked to auth_user
+    const userRecord = await sql`
+      SELECT id FROM users WHERE auth_user_id = ${authUserId}
+    `;
+
+    if (userRecord.length === 0) {
+      return Response.json({ error: "User not found" }, { status: 404 });
+    }
+
+    const userId = userRecord[0].id;
+
+    // Verify the truck belongs to the authenticated user
+    const truckOwnership = await sql`
+      SELECT id FROM truck_profiles 
+      WHERE id = ${truck_id} AND user_id = ${userId}
+    `;
+
+    if (truckOwnership.length === 0) {
+      return Response.json(
+        { error: "Truck not found or access denied" },
+        { status: 403 },
+      );
+    }
+
+    // Log the fuel purchase
+    const result = await sql`
+      INSERT INTO fuel_purchases (
+        truck_id, station_name, gallons, cost_per_gallon, total_cost, location, purchased_at
+      ) VALUES (
+        ${truck_id}, ${station_name}, ${gallons}, ${cost_per_gallon}, ${total_cost}, ${location}, NOW()
+      )
+      RETURNING *
+    `;
+
+    return Response.json({
+      success: true,
+      purchase: result[0],
+      message: "Fuel purchase logged successfully",
+    });
+  } catch (error) {
+    console.error("Error logging fuel purchase:", error);
+    return Response.json(
+      { error: "Failed to log fuel purchase" },
+      { status: 500 },
+    );
+  }
+}
