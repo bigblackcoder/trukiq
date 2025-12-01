@@ -56,8 +56,8 @@ function MainComponent() {
       return;
     }
 
-    if (password.length < 6) {
-      setError("Password must be at least 6 characters");
+    if (password.length < 8) {
+      setError("Password must be at least 8 characters");
       setLoading(false);
       return;
     }
@@ -206,7 +206,7 @@ function MainComponent() {
                   placeholder="Create a secure password"
                 />
               </div>
-              <p className="text-xs text-slate-500">Minimum 6 characters</p>
+              <p className="text-xs text-slate-500">Minimum 8 characters</p>
             </div>
 
             {error && (
