@@ -34,8 +34,7 @@ export async function POST(request) {
       console.error("STRIPE_SECRET_KEY is not configured");
       return Response.json(
         {
-          error: "Payment system is not configured. Please contact support.",
-          debug: "Missing STRIPE_SECRET_KEY"
+          error: "Payment system is not configured. Please contact support."
         },
         { status: 500 }
       );

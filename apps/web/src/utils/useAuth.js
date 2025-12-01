@@ -1,10 +1,38 @@
-import { useCallback } from 'react';
+import { useCallback, useMemo } from 'react';
 import { signIn, signOut } from "@auth/create/react";
 
+// Validate callback URL to prevent open redirect attacks
+// Only allow relative paths or same-origin URLs
+function isValidCallbackUrl(url) {
+  if (!url) return false;
+
+  // Allow relative paths starting with /
+  if (url.startsWith('/') && !url.startsWith('//')) {
+    return true;
+  }
+
+  // For absolute URLs, verify same origin
+  try {
+    const parsed = new URL(url, window.location.origin);
+    return parsed.origin === window.location.origin;
+  } catch {
+    return false;
+  }
+}
+
 function useAuth() {
-  const callbackUrl = typeof window !== 'undefined' 
-    ? new URLSearchParams(window.location.search).get('callbackUrl')
-    : null;
+  const callbackUrl = useMemo(() => {
+    if (typeof window === 'undefined') return null;
+
+    const rawCallbackUrl = new URLSearchParams(window.location.search).get('callbackUrl');
+
+    // Validate the callback URL to prevent open redirects
+    if (rawCallbackUrl && isValidCallbackUrl(rawCallbackUrl)) {
+      return rawCallbackUrl;
+    }
+
+    return null;
+  }, []);
 
   const signInWithCredentials = useCallback((options) => {
     return signIn("credentials-signin", {
