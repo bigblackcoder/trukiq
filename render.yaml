@@ -1,12 +1,11 @@
 services:
   - type: web
     name: trukiq
-    runtime: node
+    runtime: docker
     region: oregon
     plan: free
     rootDir: apps/web
-    buildCommand: npm install --legacy-peer-deps && npm run build
-    startCommand: node node_modules/.bin/react-router-serve ./build/server/index.js
+    dockerfilePath: ./Dockerfile
     envVars:
       - key: NODE_ENV
         value: production
