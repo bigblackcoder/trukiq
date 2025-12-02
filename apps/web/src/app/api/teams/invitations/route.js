@@ -19,7 +19,7 @@ async function getUser(session) {
 // GET - Get pending invitations for current user
 export async function GET(request) {
   try {
-    const session = await auth();
+    const session = await auth(request);
     if (!session || !session.user?.id) {
       return Response.json({ error: "Authentication required" }, { status: 401 });
     }
@@ -60,7 +60,7 @@ export async function GET(request) {
 // POST - Accept or decline an invitation
 export async function POST(request) {
   try {
-    const session = await auth();
+    const session = await auth(request);
     if (!session || !session.user?.id) {
       return Response.json({ error: "Authentication required" }, { status: 401 });
     }

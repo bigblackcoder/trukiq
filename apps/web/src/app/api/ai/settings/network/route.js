@@ -14,7 +14,7 @@ import sql from "@/app/api/utils/sql";
 export async function GET(request) {
   try {
     const { auth } = await import("@/auth");
-    const session = await auth();
+    const session = await auth(request);
 
     if (!session?.user?.id) {
       return Response.json(
@@ -143,7 +143,7 @@ export async function GET(request) {
 export async function PATCH(request) {
   try {
     const { auth } = await import("@/auth");
-    const session = await auth();
+    const session = await auth(request);
 
     if (!session?.user?.id) {
       return Response.json(

@@ -34,7 +34,7 @@ async function isTeamAdmin(teamId, userId) {
 // GET - Get members of a team
 export async function GET(request) {
   try {
-    const session = await auth();
+    const session = await auth(request);
     if (!session || !session.user?.id) {
       return Response.json({ error: "Authentication required" }, { status: 401 });
     }
@@ -98,7 +98,7 @@ export async function GET(request) {
 // POST - Invite a new member
 export async function POST(request) {
   try {
-    const session = await auth();
+    const session = await auth(request);
     if (!session || !session.user?.id) {
       return Response.json({ error: "Authentication required" }, { status: 401 });
     }
@@ -199,7 +199,7 @@ export async function POST(request) {
 // DELETE - Remove a member
 export async function DELETE(request) {
   try {
-    const session = await auth();
+    const session = await auth(request);
     if (!session || !session.user?.id) {
       return Response.json({ error: "Authentication required" }, { status: 401 });
     }

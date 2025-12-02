@@ -22,7 +22,7 @@ export async function POST(request) {
   try {
     // Auth check
     const { auth } = await import("@/auth");
-    const session = await auth();
+    const session = await auth(request);
 
     if (!session?.user?.id) {
       return Response.json(
@@ -252,7 +252,7 @@ export async function POST(request) {
 export async function GET(request) {
   try {
     const { auth } = await import("@/auth");
-    const session = await auth();
+    const session = await auth(request);
 
     if (!session?.user?.id) {
       return Response.json(

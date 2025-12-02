@@ -178,7 +178,7 @@ function calculateMonthlySavings(stations, efficiency) {
 // Get fuel management data for a truck
 export async function GET(request) {
   try {
-    const session = await auth();
+    const session = await auth(request);
     if (!session || !session.user?.id) {
       return Response.json(
         { error: "Authentication required" },
@@ -256,7 +256,7 @@ export async function GET(request) {
 // Log fuel purchases and efficiency data
 export async function POST(request) {
   try {
-    const session = await auth();
+    const session = await auth(request);
     if (!session || !session.user?.id) {
       return Response.json(
         { error: "Authentication required" },

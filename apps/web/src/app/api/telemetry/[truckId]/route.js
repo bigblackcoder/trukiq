@@ -256,7 +256,7 @@ function generateSimulatedTelemetry(truckId) {
 // Get current telemetry for a truck
 export async function GET(request, { params }) {
   try {
-    const session = await auth();
+    const session = await auth(request);
     if (!session || !session.user?.id) {
       return Response.json(
         { error: "Authentication required" },

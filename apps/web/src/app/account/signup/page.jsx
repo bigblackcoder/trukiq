@@ -74,27 +74,20 @@ function MainComponent() {
         redirect: true,
       });
     } catch (err) {
+      // Supabase error handling
+      const errorMessage = err.message || err.error_description || "Something went wrong";
+
       const errorMessages = {
-        OAuthSignin:
-          "Couldn't start sign-up. Please try again or use a different method.",
-        OAuthCallback: "Sign-up failed after redirecting. Please try again.",
-        OAuthCreateAccount:
-          "Couldn't create an account with this sign-up option. Try another one.",
-        EmailCreateAccount:
-          "This email can't be used. It may already be registered.",
-        Callback: "Something went wrong during sign-up. Please try again.",
-        OAuthAccountNotLinked:
-          "This account is linked to a different sign-in method. Try using that instead.",
-        CredentialsSignin:
-          "Invalid email or password. If you already have an account, try signing in instead.",
-        AccessDenied: "You don't have permission to sign up.",
-        Configuration:
-          "Sign-up isn't working right now. Please try again later.",
-        Verification: "Your sign-up link has expired. Request a new one.",
+        "User already registered": "This email is already registered. Try signing in instead.",
+        "Password should be at least 6 characters": "Password must be at least 6 characters.",
+        "Email not confirmed": "Please check your email to confirm your account.",
+        "Signup requires a valid password": "Please enter a valid password.",
+        "Invalid email": "Please enter a valid email address.",
+        "Too many requests": "Too many attempts. Please wait a moment and try again.",
       };
 
       setError(
-        errorMessages[err.message] || "Something went wrong. Please try again.",
+        errorMessages[errorMessage] || errorMessage || "Something went wrong. Please try again.",
       );
       setLoading(false);
     }

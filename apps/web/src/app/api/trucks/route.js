@@ -30,7 +30,7 @@ async function getUserTeamIds(userId) {
 // Get all truck profiles (user's own + team trucks)
 export async function GET(request) {
   try {
-    const session = await auth();
+    const session = await auth(request);
     if (!session || !session.user?.id) {
       return Response.json(
         { error: "Authentication required" },
@@ -98,7 +98,7 @@ export async function GET(request) {
 // Create new truck profile
 export async function POST(request) {
   try {
-    const session = await auth();
+    const session = await auth(request);
     if (!session || !session.user?.id) {
       return Response.json(
         { error: "Authentication required" },

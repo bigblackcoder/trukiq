@@ -4,10 +4,8 @@ function MainComponent() {
   const { signOut } = useAuth();
 
   const handleSignOut = async () => {
-    await signOut({
-      callbackUrl: "/",
-      redirect: true,
-    });
+    // Supabase signOut handles redirect automatically
+    await signOut();
   };
 
   return (
