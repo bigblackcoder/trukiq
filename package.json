@@ -1,0 +1,8 @@
+{
+  "name": "trukiq-monorepo",
+  "private": true,
+  "workspaces": ["apps/*"],
+  "scripts": {
+    "build": "cd apps/web && npm install --legacy-peer-deps && npm run build"
+  }
+}
