@@ -1,6 +1,10 @@
 # Multi-stage build for TrukIQ web app
 FROM node:20 AS builder
 
+# Force cache invalidation
+ARG BUILD_DATE=2024-12-02
+ARG CACHEBUST=1
+
 WORKDIR /app
 
 # Install pnpm (handles optional dependencies better than npm)
@@ -11,7 +15,8 @@ COPY package*.json ./
 
 # Install dependencies using pnpm (better optional deps handling)
 RUN rm -rf node_modules package-lock.json pnpm-lock.yaml && \
-    pnpm install --legacy-peer-deps --no-frozen-lockfile
+    pnpm install --legacy-peer-deps --no-frozen-lockfile && \
+    pnpm add -D @rollup/rollup-linux-x64-gnu --legacy-peer-deps || true
 
 # Copy source code
 COPY . .
