@@ -3,21 +3,21 @@ FROM node:20 AS builder
 
 WORKDIR /app
 
-# Set environment variable to use WASM fallback instead of native Rollup binary
-ENV ROLLUP_SKIP_NATIVE=true
+# Install pnpm (handles optional dependencies better than npm)
+RUN npm install -g pnpm
 
 # Copy package files
 COPY package*.json ./
 
-# Install dependencies - using WASM fallback for Rollup
-RUN rm -rf node_modules package-lock.json && \
-    npm install --legacy-peer-deps --no-audit --no-fund
+# Install dependencies using pnpm (better optional deps handling)
+RUN rm -rf node_modules package-lock.json pnpm-lock.yaml && \
+    pnpm install --legacy-peer-deps --no-frozen-lockfile
 
 # Copy source code
 COPY . .
 
-# Build the application (using WASM fallback)
-RUN ROLLUP_SKIP_NATIVE=true npm run build
+# Build the application
+RUN pnpm run build
 
 # Production stage
 FROM node:20-slim AS runner
