@@ -6,7 +6,7 @@ const authActions = [
     "signout",
     "callback",
     "verify-request",
-    "error",
+    // "error" - handled by explicit route file to return JSON
     "webauthn-options",
 ]
 
