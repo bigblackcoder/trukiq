@@ -1,14 +1,15 @@
 # Multi-stage build for TrukIQ web app
+# Updated: 2024-12-02 - Fix Rollup native dependencies with pnpm
 FROM node:20 AS builder
 
-# Force cache invalidation
-ARG BUILD_DATE
-ARG CACHEBUST
+# Force cache invalidation - change this to force rebuild  
+ARG BUILD_DATE=2024-12-02-v3
+ARG CACHEBUST=force-rebuild-v3
 
 WORKDIR /app
 
 # Install pnpm (handles optional dependencies better than npm)
-RUN npm install -g pnpm
+RUN echo "Installing pnpm..." && npm install -g pnpm@latest
 
 # Copy package files
 COPY package*.json ./
