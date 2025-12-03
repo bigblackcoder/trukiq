@@ -6,10 +6,11 @@ WORKDIR /app
 # Copy package files
 COPY package*.json ./
 
-# Install dependencies with legacy peer deps
-# Clean install to ensure optional dependencies (Rollup native binaries) are installed
+# Install dependencies - fix Rollup native dependency npm bug
+# Workaround for npm bug: explicitly install Rollup's native binary after main install
 RUN rm -rf node_modules package-lock.json && \
-    npm install --legacy-peer-deps --no-audit --no-fund
+    npm install --legacy-peer-deps --no-audit --no-fund && \
+    npm install --legacy-peer-deps --no-save @rollup/rollup-linux-x64-gnu
 
 # Copy source code
 COPY . .
