@@ -109,6 +109,7 @@
 		"@types/ws": "^8.18.1",
 		"@vitest/coverage-v8": "^3.2.4",
 		"autoprefixer": "^10.4.21",
+		"lodash": "^4.17.21",
 		"babel-plugin-react-require": "^4.0.3",
 		"crypto-browserify": "^3.12.1",
 		"fast-glob": "^3.3.3",
