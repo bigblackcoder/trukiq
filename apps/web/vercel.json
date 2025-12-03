@@ -1,5 +1,3 @@
 {
-  "installCommand": "npm install --legacy-peer-deps",
-  "buildCommand": "npm run build",
-  "outputDirectory": ".vercel/output"
+  "installCommand": "npm install --legacy-peer-deps"
 }
