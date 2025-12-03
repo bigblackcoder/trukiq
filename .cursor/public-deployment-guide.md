@@ -72,7 +72,18 @@ openssl rand -base64 32
 2. Wait 2-3 minutes for build
 3. Your app will be live at: `https://your-app-name.vercel.app`
 
-#### 6. Run Database Migration
+#### 6. ⚠️ CRITICAL: Disable Vercel Authentication
+**This step is essential!** By default, Vercel may enable "Vercel Authentication" which blocks all API routes.
+
+1. Go to your **Project Dashboard** in Vercel
+2. Click **Settings** → **Deployment Protection**
+3. Find **"Vercel Authentication"**
+4. Set it to **"Disabled"** or **"Only Preview Deployments"**
+5. Save changes (takes effect immediately)
+
+**Why?** Vercel Authentication intercepts ALL requests (including `/api/*` routes) and returns an HTML login page instead of your API responses. This causes the "Unexpected token '<'" auth error.
+
+#### 8. Run Database Migration
 After deployment:
 1. Visit your live URL
 2. **Sign up** for a new account (or sign in)
@@ -80,7 +91,7 @@ After deployment:
 4. Copy and paste the migration script from `apps/web/scripts/run-migration-browser.js`
 5. Verify migration succeeded
 
-#### 7. Share Your App! 🎉
+#### 9. Share Your App! 🎉
 Your app is now public at: `https://your-app-name.vercel.app`
 
 ---
@@ -193,6 +204,16 @@ Want a custom domain like `trukiq.com`?
 
 ## Troubleshooting
 
+### "Unexpected token '<'" Auth Error
+**Symptom:** Console shows `Unexpected token '<', "<!DOCTYPE "... is not valid JSON`
+
+**Cause:** Vercel Authentication is enabled, blocking API routes
+
+**Fix:**
+1. Go to Vercel → Project Settings → Deployment Protection
+2. Disable "Vercel Authentication" or set to "Only Preview Deployments"
+3. Changes take effect immediately (no redeploy needed)
+
 ### Build Fails
 - Check build logs in Vercel dashboard
 - Verify `package.json` has correct scripts
@@ -212,6 +233,19 @@ Want a custom domain like `trukiq.com`?
 - Check deployment logs
 - Verify build succeeded
 - Check browser console for errors
+
+### API Routes Return HTML Instead of JSON
+**Symptom:** All `/api/*` routes return HTML page
+
+**Causes:**
+1. Vercel Authentication is enabled (most common)
+2. `AUTH_SECRET` environment variable not set
+3. Framework detection issue
+
+**Fixes:**
+1. Disable Vercel Authentication (see above)
+2. Verify `AUTH_SECRET` is set in Vercel environment variables
+3. Check `vercel.json` doesn't override framework detection
 
 ---
 
