@@ -3,20 +3,21 @@ FROM node:20 AS builder
 
 WORKDIR /app
 
+# Set environment variable to use WASM fallback instead of native Rollup binary
+ENV ROLLUP_SKIP_NATIVE=true
+
 # Copy package files
 COPY package*.json ./
 
-# Install dependencies - fix Rollup native dependency npm bug
-# Workaround for npm bug: explicitly install Rollup's native binary after main install
+# Install dependencies - using WASM fallback for Rollup
 RUN rm -rf node_modules package-lock.json && \
-    npm install --legacy-peer-deps --no-audit --no-fund && \
-    npm install --legacy-peer-deps --no-save @rollup/rollup-linux-x64-gnu
+    npm install --legacy-peer-deps --no-audit --no-fund
 
 # Copy source code
 COPY . .
 
-# Build the application
-RUN npm run build
+# Build the application (using WASM fallback)
+RUN ROLLUP_SKIP_NATIVE=true npm run build
 
 # Production stage
 FROM node:20-slim AS runner
