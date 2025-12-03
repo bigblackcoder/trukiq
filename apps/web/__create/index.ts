@@ -230,6 +230,40 @@ app.all('/integrations/:path{.+}', async (c, next) => {
   });
 });
 
+// Handle /api/auth/error directly to return JSON (not HTML)
+app.get('/api/auth/error', async (c) => {
+  const error = c.req.query('error');
+  const errorDescription = c.req.query('error_description') || c.req.query('errorDescription');
+  return c.json(
+    {
+      error: error || 'Unknown error',
+      error_description: errorDescription || 'An authentication error occurred',
+    },
+    400
+  );
+});
+
+app.post('/api/auth/error', async (c) => {
+  try {
+    const body = await c.req.json();
+    return c.json(
+      {
+        error: body.error || 'Unknown error',
+        error_description: body.error_description || body.errorDescription || 'An authentication error occurred',
+      },
+      400
+    );
+  } catch (e) {
+    return c.json(
+      {
+        error: 'Invalid request',
+        error_description: 'Could not parse error request',
+      },
+      400
+    );
+  }
+});
+
 app.use('/api/auth/*', async (c, next) => {
   if (isAuthAction(c.req.path)) {
     return authHandler()(c, next);
