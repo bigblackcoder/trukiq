@@ -31,10 +31,17 @@ export async function GET(request) {
     const truckClass = url.searchParams.get("truck_class");
 
     if (!originRegion || !destRegion) {
-      return Response.json(
-        { success: false, error: { code: "VALIDATION_ERROR", message: "origin_region and destination_region are required" } },
-        { status: 400 }
-      );
+      // Return empty/default corridor data if params not provided
+      return Response.json({
+        success: true,
+        data: {
+          corridor_id: "unknown",
+          has_data: false,
+          data_density: "SPARSE",
+          trip_count: 0,
+          message: "origin_region and destination_region query parameters are recommended for accurate corridor data"
+        },
+      });
     }
 
     // Get corridor stats

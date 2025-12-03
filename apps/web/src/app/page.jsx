@@ -1,5 +1,6 @@
 "use client";
 
+import { Navigate } from "react-router-dom";
 import useUser from "@/utils/useUser";
 import { useTruckData } from "@/hooks/useTruckData";
 import { useTelemetry } from "@/hooks/useTelemetry";
@@ -26,49 +27,9 @@ export default function TruckDashboard() {
     return <LoadingState />;
   }
 
-  // If user is not authenticated, show sign in prompt
+  // Redirect unauthenticated users to landing page
   if (!user) {
-    return (
-      <div className="min-h-screen bg-gradient-to-br from-blue-900 via-blue-800 to-indigo-900 flex items-center justify-center p-4">
-        <div className="bg-white rounded-2xl p-8 shadow-2xl text-center max-w-md w-full">
-          <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-gradient-to-r from-blue-600 to-indigo-600">
-            <svg
-              className="h-8 w-8 text-white"
-              fill="none"
-              stroke="currentColor"
-              viewBox="0 0 24 24"
-            >
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                strokeWidth={2}
-                d="M13 10V3L4 14h7v7l9-11h-7z"
-              />
-            </svg>
-          </div>
-          <h1 className="text-3xl font-bold text-gray-800 mb-4">
-            Welcome to TrukIQ
-          </h1>
-          <p className="text-gray-600 mb-8">
-            Sign in to access your fleet dashboard and real-time truck data.
-          </p>
-          <div className="space-y-3">
-            <a
-              href="/account/signin"
-              className="block w-full rounded-lg bg-gradient-to-r from-blue-600 to-indigo-600 px-4 py-3 text-base font-medium text-white transition-all hover:from-blue-700 hover:to-indigo-700"
-            >
-              Sign In
-            </a>
-            <a
-              href="/account/signup"
-              className="block w-full rounded-lg border border-gray-300 px-4 py-3 text-base font-medium text-gray-700 transition-all hover:bg-gray-50"
-            >
-              Create Account
-            </a>
-          </div>
-        </div>
-      </div>
-    );
+    return <Navigate to="/landing" replace />;
   }
 
   // Show skeleton dashboard while loading truck data

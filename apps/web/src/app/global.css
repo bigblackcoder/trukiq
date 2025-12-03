@@ -130,9 +130,18 @@
 @layer base {
   * {
     @apply border-border;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
   }
   body {
     @apply bg-[#F9FAFB] dark:bg-slate-950 text-foreground antialiased transition-colors duration-200;
+    font-feature-settings: "kern" 1;
+    font-kerning: normal;
+  }
+  svg {
+    shape-rendering: geometricPrecision;
+    text-rendering: optimizeLegibility;
   }
 }
 

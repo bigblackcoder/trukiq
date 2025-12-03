@@ -187,9 +187,9 @@ async function calculateGoalProgress(userId, goals) {
       COALESCE(SUM(tc.actual_profit), 0) as total_profit,
       COALESCE(AVG(tc.actual_rate_per_mile), 0) as avg_rpm
     FROM trip_completions tc
-    JOIN load_predictions lp ON tc.prediction_id = lp.id
-    WHERE lp.user_id = ${userId}
-      AND tc.created_at >= ${monthStart.toISOString()}::timestamp
+    JOIN load_analyses la ON tc.load_analysis_id = la.id
+    WHERE la.user_id = ${userId}
+      AND tc.completed_at >= ${monthStart.toISOString()}::timestamp
   `;
 
   // Weekly stats
@@ -197,9 +197,9 @@ async function calculateGoalProgress(userId, goals) {
   const weeklyStats = await sql`
     SELECT COUNT(*) as trip_count
     FROM trip_completions tc
-    JOIN load_predictions lp ON tc.prediction_id = lp.id
-    WHERE lp.user_id = ${userId}
-      AND tc.created_at >= ${weekStart.toISOString()}::timestamp
+    JOIN load_analyses la ON tc.load_analysis_id = la.id
+    WHERE la.user_id = ${userId}
+      AND tc.completed_at >= ${weekStart.toISOString()}::timestamp
   `;
 
   return goals.map((goal) => {

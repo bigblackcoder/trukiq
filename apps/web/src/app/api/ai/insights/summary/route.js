@@ -34,38 +34,38 @@ export async function GET(request) {
     const currentStats = await sql`
       SELECT
         COUNT(*) as total_trips,
-        COALESCE(SUM(actual_profit), 0) as total_profit,
-        COALESCE(AVG(actual_rate_per_mile), 0) as avg_rate_per_mile,
-        COALESCE(SUM(total_miles), 0) as total_miles
+        COALESCE(SUM(tc.actual_profit), 0) as total_profit,
+        COALESCE(AVG(tc.actual_profit / NULLIF(la.route_miles, 0)), 0) as avg_rate_per_mile,
+        COALESCE(SUM(la.route_miles), 0) as total_miles
       FROM trip_completions tc
-      JOIN load_predictions lp ON tc.prediction_id = lp.id
-      WHERE lp.user_id = ${userId}
-        AND tc.created_at >= ${startDate}
+      JOIN load_analyses la ON tc.load_analysis_id = la.id
+      WHERE la.user_id = ${userId}
+        AND tc.completed_at >= ${startDate}
     `;
 
     // Get previous period stats for comparison
     const prevStats = await sql`
       SELECT
         COUNT(*) as total_trips,
-        COALESCE(SUM(actual_profit), 0) as total_profit,
-        COALESCE(AVG(actual_rate_per_mile), 0) as avg_rate_per_mile
+        COALESCE(SUM(tc.actual_profit), 0) as total_profit,
+        COALESCE(AVG(tc.actual_profit / NULLIF(la.route_miles, 0)), 0) as avg_rate_per_mile
       FROM trip_completions tc
-      JOIN load_predictions lp ON tc.prediction_id = lp.id
-      WHERE lp.user_id = ${userId}
-        AND tc.created_at >= ${prevStartDate}
-        AND tc.created_at < ${prevEndDate}
+      JOIN load_analyses la ON tc.load_analysis_id = la.id
+      WHERE la.user_id = ${userId}
+        AND tc.completed_at >= ${prevStartDate}
+        AND tc.completed_at < ${prevEndDate}
     `;
 
     // Calculate AI accuracy
     const accuracyResult = await sql`
       SELECT
         COUNT(*) as total_predictions,
-        AVG(ABS(tc.actual_profit - lp.predicted_profit) / NULLIF(ABS(lp.predicted_profit), 0) * 100) as avg_error_pct
+        AVG(ABS(tc.actual_profit - la.predicted_profit) / NULLIF(ABS(la.predicted_profit), 0) * 100) as avg_error_pct
       FROM trip_completions tc
-      JOIN load_predictions lp ON tc.prediction_id = lp.id
-      WHERE lp.user_id = ${userId}
-        AND tc.created_at >= ${startDate}
-        AND lp.predicted_profit IS NOT NULL
+      JOIN load_analyses la ON tc.load_analysis_id = la.id
+      WHERE la.user_id = ${userId}
+        AND tc.completed_at >= ${startDate}
+        AND la.predicted_profit IS NOT NULL
     `;
 
     const aiAccuracy = accuracyResult[0]?.avg_error_pct
@@ -345,15 +345,15 @@ async function getProfitTrend(userId, startDate, range) {
 
   const trend = await sql`
     SELECT
-      DATE_TRUNC(${interval}, tc.created_at) as period,
+      DATE_TRUNC(${interval}, tc.completed_at) as period,
       SUM(tc.actual_profit) as profit,
       COUNT(*) as trip_count,
       AVG(tc.actual_profit) as avg_profit
     FROM trip_completions tc
-    JOIN load_predictions lp ON tc.prediction_id = lp.id
-    WHERE lp.user_id = ${userId}
-      AND tc.created_at >= ${startDate}::timestamp
-    GROUP BY DATE_TRUNC(${interval}, tc.created_at)
+    JOIN load_analyses la ON tc.load_analysis_id = la.id
+    WHERE la.user_id = ${userId}
+      AND tc.completed_at >= ${startDate}::timestamp
+    GROUP BY DATE_TRUNC(${interval}, tc.completed_at)
     ORDER BY period ASC
   `;
 
@@ -376,17 +376,17 @@ async function getAccuracyMetrics(userId, startDate, range) {
 
   const metrics = await sql`
     SELECT
-      DATE_TRUNC(${interval}, tc.created_at) as period,
+      DATE_TRUNC(${interval}, tc.completed_at) as period,
       COUNT(*) as predictions,
-      AVG(ABS(tc.actual_profit - lp.predicted_profit)) as avg_error,
-      AVG(CASE WHEN lp.recommendation = 'TAKE' AND tc.actual_profit > 0 THEN 1
-               WHEN lp.recommendation = 'PASS' AND tc.actual_profit <= 0 THEN 1
+      AVG(ABS(tc.actual_profit - la.predicted_profit)) as avg_error,
+      AVG(CASE WHEN la.recommendation = 'TAKE' AND tc.actual_profit > 0 THEN 1
+               WHEN la.recommendation = 'PASS' AND tc.actual_profit <= 0 THEN 1
                ELSE 0 END) * 100 as recommendation_accuracy
     FROM trip_completions tc
-    JOIN load_predictions lp ON tc.prediction_id = lp.id
-    WHERE lp.user_id = ${userId}
-      AND tc.created_at >= ${startDate}::timestamp
-    GROUP BY DATE_TRUNC(${interval}, tc.created_at)
+    JOIN load_analyses la ON tc.load_analysis_id = la.id
+    WHERE la.user_id = ${userId}
+      AND tc.completed_at >= ${startDate}::timestamp
+    GROUP BY DATE_TRUNC(${interval}, tc.completed_at)
     ORDER BY period ASC
   `;
 
@@ -404,17 +404,17 @@ async function getAccuracyMetrics(userId, startDate, range) {
 async function getTopRoutes(userId, startDate) {
   const routes = await sql`
     SELECT
-      lp.origin_region,
-      lp.destination_region,
+      la.origin_address as origin_region,
+      la.destination_address as destination_region,
       COUNT(*) as trip_count,
       SUM(tc.actual_profit) as total_profit,
       AVG(tc.actual_profit) as avg_profit,
-      AVG(tc.actual_rate_per_mile) as avg_rpm
+      AVG(tc.actual_profit / NULLIF(la.route_miles, 0)) as avg_rpm
     FROM trip_completions tc
-    JOIN load_predictions lp ON tc.prediction_id = lp.id
-    WHERE lp.user_id = ${userId}
-      AND tc.created_at >= ${startDate}::timestamp
-    GROUP BY lp.origin_region, lp.destination_region
+    JOIN load_analyses la ON tc.load_analysis_id = la.id
+    WHERE la.user_id = ${userId}
+      AND tc.completed_at >= ${startDate}::timestamp
+    GROUP BY la.origin_address, la.destination_address
     HAVING COUNT(*) >= 2
     ORDER BY total_profit DESC
     LIMIT 10
@@ -437,14 +437,14 @@ async function getBenchmarks(userId, startDate) {
   // User's metrics
   const userMetrics = await sql`
     SELECT
-      AVG(actual_mpg) as avg_mpg,
-      AVG(actual_rate_per_mile) as avg_rpm,
-      AVG(actual_profit) as avg_profit,
+      AVG(tc.actual_fuel_gallons) as avg_mpg,
+      AVG(tc.actual_profit / NULLIF(la.route_miles, 0)) as avg_rpm,
+      AVG(tc.actual_profit) as avg_profit,
       COUNT(*) as trip_count
     FROM trip_completions tc
-    JOIN load_predictions lp ON tc.prediction_id = lp.id
-    WHERE lp.user_id = ${userId}
-      AND tc.created_at >= ${startDate}::timestamp
+    JOIN load_analyses la ON tc.load_analysis_id = la.id
+    WHERE la.user_id = ${userId}
+      AND tc.completed_at >= ${startDate}::timestamp
   `;
 
   // Network averages

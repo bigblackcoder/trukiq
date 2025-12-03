@@ -34,7 +34,7 @@ export default function LandingPage() {
           <img
             src="https://ucarecdn.com/2a5060b5-8e8f-4c51-8fa3-723daa3f457d/-/format/auto/"
             alt="TrukIQ Logo"
-            className="w-20 h-20 md:w-24 md:h-24 transition-transform duration-300 group-hover:scale-105"
+            className="w-32 h-32 md:w-40 md:h-40 transition-transform duration-300 group-hover:scale-105"
           />
         </Link>
 
@@ -477,7 +477,7 @@ export default function LandingPage() {
               <img
                 src="https://ucarecdn.com/2a5060b5-8e8f-4c51-8fa3-723daa3f457d/-/format/auto/"
                 alt="TrukIQ Logo"
-                className="w-20 h-20 md:w-24 md:h-24"
+                className="w-32 h-32"
               />
             </div>
 

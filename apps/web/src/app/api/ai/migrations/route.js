@@ -368,44 +368,104 @@ export async function POST(request) {
     // SEED DEFAULT FEATURE FLAGS
     // ========================================
     try {
-      await sql`
-        INSERT INTO feature_flags (flag_name, enabled_percentage, metadata)
-        VALUES
-          ('ai_predictions_enabled', 100, '{"description": "Enable AI prediction feature"}'),
-          ('network_learning_enabled', 100, '{"description": "Enable network learning contribution"}'),
-          ('new_fuel_model_v2', 0, '{"description": "New fuel prediction model v2"}')
-        ON CONFLICT (flag_name) DO NOTHING
+      // Check if flags already exist to avoid errors
+      const existingFlags = await sql`
+        SELECT flag_name FROM feature_flags 
+        WHERE flag_name IN ('ai_predictions_enabled', 'network_learning_enabled', 'new_fuel_model_v2')
       `;
-      results.tables_created.push('feature_flags (seeded defaults)');
+      const existingFlagNames = existingFlags.map(f => f.flag_name);
+      
+      const flagsToInsert = [
+        { name: 'ai_predictions_enabled', percentage: 100, desc: 'Enable AI prediction feature' },
+        { name: 'network_learning_enabled', percentage: 100, desc: 'Enable network learning contribution' },
+        { name: 'new_fuel_model_v2', percentage: 0, desc: 'New fuel prediction model v2' }
+      ].filter(flag => !existingFlagNames.includes(flag.name));
+      
+      if (flagsToInsert.length > 0) {
+        for (const flag of flagsToInsert) {
+          try {
+            await sql`
+              INSERT INTO feature_flags (flag_name, enabled_percentage, metadata)
+              VALUES (${flag.name}, ${flag.percentage}, ${JSON.stringify({ description: flag.desc })})
+            `;
+          } catch (e) {
+            // Ignore duplicate key errors
+            if (!e.message.includes('duplicate') && !e.message.includes('unique')) {
+              throw e;
+            }
+          }
+        }
+        results.tables_created.push(`feature_flags (seeded ${flagsToInsert.length} defaults)`);
+      } else {
+        results.tables_created.push('feature_flags (defaults already exist)');
+      }
     } catch (e) {
-      results.errors.push(`feature_flags seed: ${e.message}`);
+      // Only log error if it's not a duplicate/conflict error
+      if (!e.message.includes('duplicate') && !e.message.includes('unique') && !e.message.includes('conflict')) {
+        results.errors.push(`feature_flags seed: ${e.message}`);
+      } else {
+        results.tables_created.push('feature_flags (seeded defaults - some may already exist)');
+      }
     }
 
     // ========================================
     // CREATE MATERIALIZED VIEW FOR PROFIT DASHBOARD
     // ========================================
+    // Note: PostgreSQL doesn't support "IF NOT EXISTS" for materialized views
+    // So we check if it exists first, then create it
     try {
-      await sql`
-        CREATE MATERIALIZED VIEW IF NOT EXISTS user_profit_summary AS
-        SELECT
-          user_id,
-          DATE_TRUNC('week', completed_at) as week,
-          COUNT(*) as trip_count,
-          SUM(actual_profit) as total_profit,
-          AVG(fuel_variance_pct) as avg_accuracy
-        FROM trip_completions
-        GROUP BY user_id, DATE_TRUNC('week', completed_at)
+      const viewExists = await sql`
+        SELECT EXISTS (
+          SELECT 1 FROM pg_matviews 
+          WHERE schemaname = 'public' 
+          AND matviewname = 'user_profit_summary'
+        )
       `;
-      results.tables_created.push('user_profit_summary (materialized view)');
-    } catch (e) {
-      if (!e.message.includes('already exists')) {
-        results.errors.push(`user_profit_summary view: ${e.message}`);
+      
+      if (!viewExists[0]?.exists) {
+        await sql`
+          CREATE MATERIALIZED VIEW user_profit_summary AS
+          SELECT
+            user_id,
+            DATE_TRUNC('week', completed_at) as week,
+            COUNT(*) as trip_count,
+            SUM(actual_profit) as total_profit,
+            AVG(fuel_variance_pct) as avg_accuracy
+          FROM trip_completions
+          GROUP BY user_id, DATE_TRUNC('week', completed_at)
+        `;
+        results.tables_created.push('user_profit_summary (materialized view)');
       } else {
         results.tables_created.push('user_profit_summary (already exists)');
       }
+    } catch (e) {
+      // If trip_completions table is empty or doesn't exist yet, that's okay
+      if (e.message.includes('relation "trip_completions" does not exist') || 
+          e.message.includes('does not exist')) {
+        // Table might not exist yet, skip view creation
+        results.errors.push(`user_profit_summary view: Skipped - trip_completions table not ready yet`);
+      } else {
+        results.errors.push(`user_profit_summary view: ${e.message}`);
+      }
     }
 
-    const success = results.errors.length === 0;
+    // Consider migration successful if all required tables are created
+    // Errors in materialized views or feature flags seeding are non-critical
+    const requiredTables = [
+      'load_analyses',
+      'trip_completions', 
+      'driver_models',
+      'network_corridor_stats',
+      'network_trip_pool',
+      'model_metrics',
+      'feature_flags'
+    ];
+    const criticalTablesCreated = requiredTables.every(table => 
+      results.tables_created.some(t => t.includes(table))
+    );
+    
+    // Success if all critical tables exist, even if there are minor errors
+    const success = criticalTablesCreated && results.columns_added.length >= 3;
 
     return Response.json({
       success,

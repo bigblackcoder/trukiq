@@ -35,23 +35,23 @@ export async function GET(request) {
     // Get trip data
     const trips = await sql`
       SELECT
-        lp.origin_region as origin,
-        lp.destination_region as destination,
+        la.origin_address as origin,
+        la.destination_address as destination,
         tc.actual_profit,
         tc.actual_fuel_cost,
-        tc.actual_mpg,
-        tc.actual_rate_per_mile,
-        tc.total_miles,
-        lp.predicted_profit,
-        lp.predicted_fuel,
-        lp.recommendation,
-        lp.confidence,
-        tc.created_at as completion_date
+        tc.actual_fuel_gallons as actual_mpg,
+        tc.actual_profit / NULLIF(la.route_miles, 0) as actual_rate_per_mile,
+        la.route_miles as total_miles,
+        la.predicted_profit,
+        la.predicted_fuel_cost as predicted_fuel,
+        la.recommendation,
+        la.confidence_score as confidence,
+        tc.completed_at as completion_date
       FROM trip_completions tc
-      JOIN load_predictions lp ON tc.prediction_id = lp.id
-      WHERE lp.user_id = ${userId}
-        AND tc.created_at >= ${startDate}::timestamp
-      ORDER BY tc.created_at DESC
+      JOIN load_analyses la ON tc.load_analysis_id = la.id
+      WHERE la.user_id = ${userId}
+        AND tc.completed_at >= ${startDate}::timestamp
+      ORDER BY tc.completed_at DESC
     `;
 
     // Get summary stats
@@ -60,13 +60,13 @@ export async function GET(request) {
         COUNT(*) as total_trips,
         COALESCE(SUM(tc.actual_profit), 0) as total_profit,
         COALESCE(AVG(tc.actual_profit), 0) as avg_profit,
-        COALESCE(AVG(tc.actual_mpg), 0) as avg_mpg,
-        COALESCE(AVG(tc.actual_rate_per_mile), 0) as avg_rpm,
-        COALESCE(SUM(tc.total_miles), 0) as total_miles
+        COALESCE(AVG(tc.actual_fuel_gallons), 0) as avg_mpg,
+        COALESCE(AVG(tc.actual_profit / NULLIF(la.route_miles, 0)), 0) as avg_rpm,
+        COALESCE(SUM(la.route_miles), 0) as total_miles
       FROM trip_completions tc
-      JOIN load_predictions lp ON tc.prediction_id = lp.id
-      WHERE lp.user_id = ${userId}
-        AND tc.created_at >= ${startDate}::timestamp
+      JOIN load_analyses la ON tc.load_analysis_id = la.id
+      WHERE la.user_id = ${userId}
+        AND tc.completed_at >= ${startDate}::timestamp
     `;
 
     if (format === "json") {

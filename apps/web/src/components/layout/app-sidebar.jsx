@@ -66,7 +66,7 @@ export function AppSidebar({ user }) {
             alt="TrukIQ Logo"
             className={cn(
               "transition-all duration-200",
-              isCollapsed ? "w-12 h-12" : "w-20 h-20"
+              isCollapsed ? "w-16 h-16" : "w-28 h-28"
             )}
           />
         </div>

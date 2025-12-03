@@ -110,7 +110,7 @@ export function NavigationRail() {
           <img
             src="https://ucarecdn.com/2a5060b5-8e8f-4c51-8fa3-723daa3f457d/-/format/auto/"
             alt="TrukIQ Logo"
-            className="w-10 h-10"
+            className="w-16 h-16"
           />
           <span className="text-white font-semibold text-lg">TrukIQ</span>
         </div>

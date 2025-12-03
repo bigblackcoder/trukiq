@@ -12,7 +12,12 @@
 		"typecheck": "react-router typegen && tsc --noEmit",
 		"test": "vitest",
 		"test:run": "vitest run",
-		"test:coverage": "vitest run --coverage"
+		"test:coverage": "vitest run --coverage",
+		"migration:check": "node scripts/run-migration.js",
+		"migration:run": "node scripts/run-migration.js",
+		"setup:auth": "node scripts/setup-auth-tables.js",
+		"test:api": "node scripts/test-api-endpoints.js",
+		"migration:help": "node scripts/run-migration-browser.js"
 	},
 	"dependencies": {
 		"@auth/core": "^0.37.2",

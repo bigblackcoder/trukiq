@@ -102,7 +102,7 @@ export function AppHeader({
         <img
           src="https://ucarecdn.com/2a5060b5-8e8f-4c51-8fa3-723daa3f457d/-/format/auto/"
           alt="TrukIQ Logo"
-          className="w-9 h-9"
+          className="w-16 h-16"
         />
         {title && (
           <span className="font-semibold text-slate-900 dark:text-white truncate">{title}</span>
@@ -267,11 +267,13 @@ export function AppHeader({
         </Sheet>
 
         {/* User Avatar (Desktop) */}
-        <Avatar className="hidden md:flex h-10 w-10 cursor-pointer ring-2 ring-slate-200 dark:ring-slate-700 hover:ring-[#3B82F6]/50 transition-all">
-          <AvatarFallback className="bg-[#3B82F6] text-white text-sm font-semibold">
-            {user?.name?.charAt(0) || "D"}
-          </AvatarFallback>
-        </Avatar>
+        <a href="/account/profile" className="hidden md:flex">
+          <Avatar className="h-10 w-10 cursor-pointer ring-2 ring-slate-200 dark:ring-slate-700 hover:ring-[#3B82F6]/50 transition-all" role="button" aria-label="User profile" tabIndex={0}>
+            <AvatarFallback className="bg-[#3B82F6] text-white text-sm font-semibold">
+              {user?.name?.charAt(0) || "D"}
+            </AvatarFallback>
+          </Avatar>
+        </a>
       </div>
     </header>
   );

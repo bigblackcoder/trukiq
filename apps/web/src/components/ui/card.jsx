@@ -6,7 +6,7 @@ const Card = React.forwardRef(({ className, ...props }, ref) => (
   <div
     ref={ref}
     className={cn(
-      "rounded-xl border border-[#F3F4F6] bg-white text-slate-900 shadow-[0_1px_3px_rgba(0,0,0,0.08)]",
+      "rounded-xl border border-slate-200 bg-white text-slate-900 shadow-[0_1px_3px_rgba(0,0,0,0.08)] transition-all duration-200 hover:shadow-[0_4px_12px_rgba(0,0,0,0.1)] hover:border-slate-300",
       className
     )}
     {...props} />
@@ -55,7 +55,7 @@ const TripCard = React.forwardRef(({ className, children, ...props }, ref) => (
   <div
     ref={ref}
     className={cn(
-      "w-full rounded-xl bg-white shadow-[0_1px_3px_rgba(0,0,0,0.08)] overflow-hidden border border-[#F3F4F6] hover:shadow-[0_4px_12px_rgba(0,0,0,0.1)] transition-shadow duration-200",
+      "w-full rounded-xl bg-white shadow-[0_1px_3px_rgba(0,0,0,0.08)] overflow-hidden border border-slate-200 hover:shadow-[0_4px_12px_rgba(0,0,0,0.12)] hover:border-slate-300 transition-all duration-200",
       className
     )}
     {...props}

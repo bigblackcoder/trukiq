@@ -14,6 +14,8 @@ export function TruckLocationMapCard({
   activeDropdown,
   onDropdownClick,
 }) {
+  // Access Google Maps API key from environment
+  // The nextPublicProcessEnv plugin makes NEXT_PUBLIC_* vars available on client
   const API_KEY = process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY;
 
   // Default to Los Angeles if no telemetry data

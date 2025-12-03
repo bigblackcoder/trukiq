@@ -59,13 +59,12 @@ function MainComponent() {
       {/* Header with gradient */}
       <header className="bg-gradient-to-r from-[#1D4ED8] via-[#2563EB] to-[#1E3A8A] px-6 py-4 shadow-[0_4px_20px_rgba(37,99,235,0.3)]">
         <div className="max-w-7xl mx-auto flex items-center justify-between">
-          <a href="/" className="flex items-center gap-3">
+          <a href="/" className="flex items-center">
             <img
               src="https://ucarecdn.com/2a5060b5-8e8f-4c51-8fa3-723daa3f457d/-/format/auto/"
               alt="TrukIQ Logo"
-              className="w-12 h-12"
+              className="w-20 h-20 md:w-24 md:h-24"
             />
-            <span className="text-xl font-bold text-white">TrukIQ</span>
           </a>
           <a
             href="/account/signup"
@@ -89,7 +88,7 @@ function MainComponent() {
               <img
                 src="https://ucarecdn.com/2a5060b5-8e8f-4c51-8fa3-723daa3f457d/-/format/auto/"
                 alt="TrukIQ Logo"
-                className="w-20 h-20 mx-auto"
+                className="w-32 h-32 md:w-40 md:h-40 mx-auto"
               />
             </div>
             <h1 className="text-2xl font-bold text-slate-900">
@@ -164,8 +163,15 @@ function MainComponent() {
       </div>
 
       {/* Footer */}
-      <footer className="py-4 text-center text-sm text-slate-500">
-        <p>&copy; 2024 TrukIQ. All rights reserved.</p>
+      <footer className="py-8 px-6 text-center">
+        <div className="flex flex-col items-center gap-4">
+          <img
+            src="https://ucarecdn.com/2a5060b5-8e8f-4c51-8fa3-723daa3f457d/-/format/auto/"
+            alt="TrukIQ Logo"
+            className="w-32 h-32"
+          />
+          <p className="text-sm text-slate-500">&copy; 2024 All rights reserved.</p>
+        </div>
       </footer>
     </div>
   );

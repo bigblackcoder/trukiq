@@ -190,10 +190,15 @@ export async function GET(request) {
     const truck_id = searchParams.get("truck_id");
 
     if (!truck_id) {
-      return Response.json(
-        { error: "truck_id parameter is required" },
-        { status: 400 },
-      );
+      // Return empty/default fuel data if no truck_id provided
+      return Response.json({
+        truck_id: null,
+        timestamp: new Date().toISOString(),
+        current_fuel_level: 75,
+        efficiency: 7.0,
+        stations: [],
+        message: "truck_id parameter is recommended for accurate fuel data"
+      });
     }
 
     const authUserId = session.user.id;

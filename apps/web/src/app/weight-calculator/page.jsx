@@ -29,12 +29,13 @@ import {
 import { CardSpotlight } from "@/components/aceternity/card-spotlight";
 
 export default function WeightCalculator() {
-  const [selectedTruck, setSelectedTruck] = useState(null);
   const [trucks, setTrucks] = useState([]);
+  const [selectedTruck, setSelectedTruck] = useState(null);
   const [cargoWeight, setCargoWeight] = useState("");
   const [calculation, setCalculation] = useState(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  const [trucksLoading, setTrucksLoading] = useState(true);
 
   useEffect(() => {
     fetchTrucks();
@@ -49,15 +50,17 @@ export default function WeightCalculator() {
       const trucksData = await response.json();
       setTrucks(trucksData);
       if (trucksData.length > 0) {
-        setSelectedTruck(
-          trucksData.find((truck) => truck.is_active) || trucksData[0],
-        );
+        const activeTruck = trucksData.find((truck) => truck.is_active) || trucksData[0];
+        setSelectedTruck(activeTruck);
       }
+      setTrucksLoading(false);
     } catch (error) {
       console.error("Failed to fetch trucks:", error);
       setError("Failed to load trucks");
+      setTrucksLoading(false);
     }
   };
+
 
   const calculateWeight = async () => {
     if (!cargoWeight || !selectedTruck) {
@@ -122,21 +125,41 @@ export default function WeightCalculator() {
     return <CheckCircle className="w-5 h-5 text-green-500" />;
   };
 
+  if (trucksLoading) {
+    return (
+      <AppShell title="Weight Calculator">
+        <div className="min-h-screen bg-background flex items-center justify-center">
+          <div className="text-center">
+            <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary mx-auto"></div>
+            <p className="mt-4 text-muted-foreground">Loading calculator...</p>
+          </div>
+        </div>
+      </AppShell>
+    );
+  }
+
   return (
-    <AppShell title="Weight Calculator">
+    <AppShell
+      trucks={trucks}
+      selectedTruck={selectedTruck}
+      onTruckChange={setSelectedTruck}
+      title="Weight Calculator"
+    >
       <div className="p-4 md:p-6 space-y-6">
         {/* Page Header */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
-            <h1 className="text-2xl font-bold text-foreground">Weight Calculator</h1>
+            <h1 className="text-3xl font-bold text-foreground mb-2">Weight Calculator</h1>
             <p className="text-sm text-muted-foreground mt-1">
               Calculate legal axle weight distribution & load positioning
             </p>
           </div>
-          <Badge variant="outline" className="w-fit">
-            <Weight className="w-3 h-3 mr-1" />
-            DOT Compliant
-          </Badge>
+          <div className="flex flex-col items-end gap-2">
+            <Badge variant="outline" className="w-fit">
+              <Weight className="w-3 h-3 mr-1" />
+              DOT Compliant
+            </Badge>
+          </div>
         </div>
 
         <div className="max-w-4xl mx-auto space-y-6">
@@ -153,9 +176,9 @@ export default function WeightCalculator() {
                     Select Truck
                   </label>
                   <Select
-                    value={selectedTruck?.id || ""}
+                    value={selectedTruck?.id?.toString() || ""}
                     onValueChange={(value) => {
-                      const truck = trucks.find((t) => t.id === value);
+                      const truck = trucks.find((t) => t.id.toString() === value);
                       setSelectedTruck(truck);
                     }}
                   >
@@ -164,8 +187,8 @@ export default function WeightCalculator() {
                     </SelectTrigger>
                     <SelectContent>
                       {trucks.map((truck) => (
-                        <SelectItem key={truck.id} value={truck.id}>
-                          {truck.nickname} - {truck.make} {truck.model} ({truck.year})
+                        <SelectItem key={truck.id} value={truck.id.toString()}>
+                          {truck.nickname || `${truck.make} ${truck.model}`} - {truck.make} {truck.model} {truck.year ? `(${truck.year})` : ''}
                         </SelectItem>
                       ))}
                     </SelectContent>
@@ -216,6 +239,137 @@ export default function WeightCalculator() {
           {/* Results Section */}
           {calculation && (
             <div className="space-y-6">
+
+              {/* Profitability Analysis - NEW */}
+              {calculation.profitability && (
+                <Card className="border-2 border-emerald-200 dark:border-emerald-800 bg-emerald-50/50 dark:bg-emerald-900/10">
+                  <CardHeader>
+                    <CardTitle className="flex items-center gap-2">
+                      <Zap className="w-5 h-5 text-emerald-600 dark:text-emerald-400" />
+                      Profitability Analysis (Weight-Based)
+                    </CardTitle>
+                  </CardHeader>
+                  <CardContent className="space-y-4">
+                    <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                      <div className="bg-white dark:bg-slate-800 rounded-lg p-4 border border-emerald-200 dark:border-emerald-800">
+                        <div className="text-sm text-muted-foreground mb-1">Gross Revenue</div>
+                        <div className="text-2xl font-bold text-emerald-700 dark:text-emerald-400">
+                          ${calculation.profitability.grossRevenue.toLocaleString()}
+                        </div>
+                        <div className="text-xs text-muted-foreground mt-1">
+                          @ ${calculation.profitability.quotedRate}/mile
+                        </div>
+                      </div>
+                      <div className="bg-white dark:bg-slate-800 rounded-lg p-4 border border-red-200 dark:border-red-800">
+                        <div className="text-sm text-muted-foreground mb-1">Hidden Costs</div>
+                        <div className="text-2xl font-bold text-red-700 dark:text-red-400">
+                          ${calculation.profitability.costs.total.toLocaleString()}
+                        </div>
+                        <div className="text-xs text-muted-foreground mt-1">
+                          Fuel: ${calculation.profitability.costs.fuel.toFixed(0)} • 
+                          Brakes: ${calculation.profitability.costs.brakeWear.toFixed(0)} • 
+                          Maint: ${calculation.profitability.costs.maintenance.toFixed(0)}
+                        </div>
+                      </div>
+                      <div className={`bg-white dark:bg-slate-800 rounded-lg p-4 border-2 ${
+                        calculation.profitability.trueProfit > 150 
+                          ? 'border-green-500 dark:border-green-600' 
+                          : calculation.profitability.trueProfit > 50
+                          ? 'border-amber-500 dark:border-amber-600'
+                          : 'border-red-500 dark:border-red-600'
+                      }`}>
+                        <div className="text-sm text-muted-foreground mb-1">True Profit</div>
+                        <div className={`text-2xl font-bold ${
+                          calculation.profitability.trueProfit > 150 
+                            ? 'text-green-700 dark:text-green-400' 
+                            : calculation.profitability.trueProfit > 50
+                            ? 'text-amber-700 dark:text-amber-400'
+                            : 'text-red-700 dark:text-red-400'
+                        }`}>
+                          ${calculation.profitability.trueProfit.toLocaleString()}
+                        </div>
+                        <div className="text-xs text-muted-foreground mt-1">
+                          ${calculation.profitability.profitPerMile.toFixed(2)}/mile
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="flex items-center justify-between p-4 bg-white dark:bg-slate-800 rounded-lg border border-emerald-200 dark:border-emerald-800">
+                      <div>
+                        <div className="text-sm font-medium text-foreground mb-1">Recommendation</div>
+                        <Badge 
+                          variant={
+                            calculation.profitability.recommendation === 'ACCEPT' ? 'default' :
+                            calculation.profitability.recommendation === 'COUNTER' ? 'outline' : 'destructive'
+                          }
+                          className={
+                            calculation.profitability.recommendation === 'ACCEPT' 
+                              ? 'bg-green-500 hover:bg-green-600' :
+                              calculation.profitability.recommendation === 'COUNTER'
+                              ? 'border-amber-500 text-amber-600 dark:text-amber-400'
+                              : ''
+                          }
+                        >
+                          {calculation.profitability.recommendation}
+                        </Badge>
+                      </div>
+                      {calculation.profitability.recommendation === 'COUNTER' && (
+                        <div className="text-right">
+                          <div className="text-sm text-muted-foreground">Suggested Rate</div>
+                          <div className="text-lg font-bold text-emerald-700 dark:text-emerald-400">
+                            ${calculation.profitability.recommendedRate.toFixed(2)}/mile
+                          </div>
+                        </div>
+                      )}
+                    </div>
+
+                    {/* Fuel & Brake Breakdown */}
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                      <Card>
+                        <CardHeader className="pb-3">
+                          <CardTitle className="text-sm">Fuel Consumption Impact</CardTitle>
+                        </CardHeader>
+                        <CardContent className="space-y-2">
+                          <div className="flex justify-between">
+                            <span className="text-sm text-muted-foreground">Adjusted MPG:</span>
+                            <span className="font-medium">{calculation.profitability.breakdown.mpgAdjusted.toFixed(2)}</span>
+                          </div>
+                          <div className="flex justify-between">
+                            <span className="text-sm text-muted-foreground">Gallons Used:</span>
+                            <span className="font-medium">{calculation.profitability.breakdown.gallonsUsed.toFixed(1)} gal</span>
+                          </div>
+                          <div className="flex justify-between">
+                            <span className="text-sm text-muted-foreground">Weight Impact:</span>
+                            <span className="font-medium text-amber-600 dark:text-amber-400">
+                              {calculation.profitability.breakdown.weightImpact}
+                            </span>
+                          </div>
+                        </CardContent>
+                      </Card>
+                      <Card>
+                        <CardHeader className="pb-3">
+                          <CardTitle className="text-sm">Brake Wear Impact</CardTitle>
+                        </CardHeader>
+                        <CardContent className="space-y-2">
+                          <div className="flex justify-between">
+                            <span className="text-sm text-muted-foreground">Brake Cost:</span>
+                            <span className="font-medium">${calculation.profitability.costs.brakeWear.toFixed(2)}</span>
+                          </div>
+                          <div className="flex justify-between">
+                            <span className="text-sm text-muted-foreground">Pad Life Remaining:</span>
+                            <span className="font-medium">{calculation.profitability.breakdown.brakePadEstimate.toLocaleString()} mi</span>
+                          </div>
+                          <div className="flex justify-between">
+                            <span className="text-sm text-muted-foreground">Cost per Mile:</span>
+                            <span className="font-medium">${calculation.terrain_intelligence?.weight_impact?.brake_wear_per_mile || '0.00'}</span>
+                          </div>
+                        </CardContent>
+                      </Card>
+                    </div>
+                  </CardContent>
+                </Card>
+              )}
+
               {/* Overall Status */}
               <Card
                 className={`border-2 ${

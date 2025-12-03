@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Check Migration Status</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 50px auto;
+            padding: 20px;
+        }
+        button {
+            background: #2563eb;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 16px;
+        }
+        button:hover {
+            background: #1d4ed8;
+        }
+        #result {
+            margin-top: 20px;
+            padding: 15px;
+            border-radius: 5px;
+            white-space: pre-wrap;
+            font-family: monospace;
+        }
+        .success {
+            background: #d1fae5;
+            border: 1px solid #10b981;
+        }
+        .error {
+            background: #fee2e2;
+            border: 1px solid #ef4444;
+        }
+        .info {
+            background: #dbeafe;
+            border: 1px solid #3b82f6;
+        }
+    </style>
+</head>
+<body>
+    <h1>Database Migration Status Checker</h1>
+    <p>This tool checks the status of the AI database migration (Story 1.1).</p>
+    
+    <button onclick="checkStatus()">Check Migration Status</button>
+    <button onclick="runMigration()" style="background: #059669; margin-left: 10px;">Run Migration</button>
+    
+    <div id="result"></div>
+
+    <script>
+        async function checkStatus() {
+            const resultDiv = document.getElementById('result');
+            resultDiv.className = 'info';
+            resultDiv.textContent = 'Checking migration status...';
+            
+            try {
+                const response = await fetch('/api/ai/migrations');
+                const data = await response.json();
+                
+                if (response.status === 401) {
+                    resultDiv.className = 'error';
+                    resultDiv.textContent = '❌ Authentication required!\n\n' +
+                        'Please sign in to the app first, then refresh this page.\n' +
+                        'Or open this page after signing in at http://localhost:3001';
+                } else if (response.ok) {
+                    resultDiv.className = data.migration_complete ? 'success' : 'info';
+                    resultDiv.textContent = JSON.stringify(data, null, 2);
+                    
+                    if (data.migration_complete) {
+                        resultDiv.textContent = '✅ Migration Complete!\n\n' + JSON.stringify(data, null, 2);
+                    } else {
+                        resultDiv.textContent = '⚠️ Migration Not Complete\n\n' +
+                            'Missing tables: ' + (data.missing_tables?.join(', ') || 'none') + '\n' +
+                            'Existing tables: ' + (data.existing_tables?.join(', ') || 'none') + '\n\n' +
+                            'Click "Run Migration" to create missing tables.\n\n' +
+                            JSON.stringify(data, null, 2);
+                    }
+                } else {
+                    resultDiv.className = 'error';
+                    resultDiv.textContent = 'Error: ' + JSON.stringify(data, null, 2);
+                }
+            } catch (error) {
+                resultDiv.className = 'error';
+                resultDiv.textContent = '❌ Error: ' + error.message;
+            }
+        }
+
+        async function runMigration() {
+            const resultDiv = document.getElementById('result');
+            resultDiv.className = 'info';
+            resultDiv.textContent = 'Running migration... This may take a moment.';
+            
+            try {
+                const response = await fetch('/api/ai/migrations', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' }
+                });
+                const data = await response.json();
+                
+                if (response.status === 401) {
+                    resultDiv.className = 'error';
+                    resultDiv.textContent = '❌ Authentication required!\n\n' +
+                        'Please sign in to the app first, then refresh this page.\n' +
+                        'Or open this page after signing in at http://localhost:3001';
+                } else if (response.ok && data.success) {
+                    resultDiv.className = 'success';
+                    resultDiv.textContent = '✅ Migration Completed Successfully!\n\n' +
+                        'Tables created: ' + data.results.tables_created.length + '\n' +
+                        'Indexes created: ' + data.results.indexes_created.length + '\n' +
+                        'Columns added: ' + data.results.columns_added.length + '\n\n' +
+                        JSON.stringify(data, null, 2);
+                } else {
+                    resultDiv.className = 'error';
+                    resultDiv.textContent = '⚠️ Migration completed with errors:\n\n' +
+                        JSON.stringify(data, null, 2);
+                }
+            } catch (error) {
+                resultDiv.className = 'error';
+                resultDiv.textContent = '❌ Error: ' + error.message;
+            }
+        }
+
+        // Auto-check on load
+        window.onload = checkStatus;
+    </script>
+</body>
+</html>
+
