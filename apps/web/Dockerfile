@@ -1,13 +1,15 @@
 # Multi-stage build for TrukIQ web app
-FROM node:20-slim AS builder
+FROM node:20 AS builder
 
 WORKDIR /app
 
 # Copy package files
 COPY package*.json ./
 
-# Install dependencies (use install for better compatibility)
-RUN npm install --legacy-peer-deps
+# Install dependencies with legacy peer deps
+# Clean install to ensure optional dependencies (Rollup native binaries) are installed
+RUN rm -rf node_modules package-lock.json && \
+    npm install --legacy-peer-deps --no-audit --no-fund
 
 # Copy source code
 COPY . .
@@ -21,15 +23,15 @@ FROM node:20-slim AS runner
 WORKDIR /app
 
 ENV NODE_ENV=production
-ENV PORT=3000
+ENV PORT=8080
 
 # Copy built assets and dependencies
 COPY --from=builder /app/build ./build
 COPY --from=builder /app/node_modules ./node_modules
 COPY --from=builder /app/package.json ./
 
-# Expose port
-EXPOSE 3000
+# Expose port (Fly.io uses 8080)
+EXPOSE 8080
 
-# Start the application using node directly
+# Start the application
 CMD ["node", "node_modules/@react-router/serve/bin.js", "./build/server/index.js"]
