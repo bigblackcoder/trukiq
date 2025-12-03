@@ -80,6 +80,7 @@ if (process.env.AUTH_SECRET) {
       adapter: adapter,
       trustHost: true,
       basePath: '/api/auth',
+      ...(process.env.AUTH_URL && { url: process.env.AUTH_URL }),
       pages: {
         signIn: '/account/signin',
         signOut: '/account/logout',
@@ -264,7 +265,8 @@ app.post('/api/auth/error', async (c) => {
   }
 });
 
-app.use('/api/auth/*', async (c, next) => {
+// Handle all /api/auth/* routes - authHandler should handle session, signin, etc.
+app.all('/api/auth/*', async (c, next) => {
   if (isAuthAction(c.req.path)) {
     return authHandler()(c, next);
   }
