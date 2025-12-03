@@ -15,14 +15,10 @@ RUN echo "Installing pnpm..." && npm install -g pnpm@latest
 COPY package*.json ./
 
 # Install dependencies using pnpm (better optional deps handling)
-# pnpm handles optional dependencies correctly, no need for legacy-peer-deps
+# pnpm handles optional dependencies correctly
+# The postinstall script in package.json will install Rollup native binary
 RUN rm -rf node_modules package-lock.json pnpm-lock.yaml && \
     pnpm install --no-frozen-lockfile
-
-# Manually install Rollup native binary (fixes npm optional deps bug)
-RUN cd node_modules/rollup && \
-    npm install --no-save @rollup/rollup-linux-x64-gnu || \
-    (cd /app && pnpm add -D @rollup/rollup-linux-x64-gnu --legacy-peer-deps)
 
 # Copy source code
 COPY . .
