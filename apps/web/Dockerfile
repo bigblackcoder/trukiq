@@ -2,8 +2,8 @@
 FROM node:20 AS builder
 
 # Force cache invalidation
-ARG BUILD_DATE=2024-12-02
-ARG CACHEBUST=1
+ARG BUILD_DATE
+ARG CACHEBUST
 
 WORKDIR /app
 
@@ -15,8 +15,12 @@ COPY package*.json ./
 
 # Install dependencies using pnpm (better optional deps handling)
 RUN rm -rf node_modules package-lock.json pnpm-lock.yaml && \
-    pnpm install --legacy-peer-deps --no-frozen-lockfile && \
-    pnpm add -D @rollup/rollup-linux-x64-gnu --legacy-peer-deps || true
+    pnpm install --legacy-peer-deps --no-frozen-lockfile
+
+# Manually install Rollup native binary (fixes npm optional deps bug)
+RUN cd node_modules/rollup && \
+    npm install --no-save @rollup/rollup-linux-x64-gnu || \
+    (cd /app && pnpm add -D @rollup/rollup-linux-x64-gnu --legacy-peer-deps)
 
 # Copy source code
 COPY . .
