@@ -6,6 +6,7 @@
 		"node": ">=20.0.0"
 	},
 	"scripts": {
+		"postinstall": "cd node_modules/rollup && npm install --no-save @rollup/rollup-linux-x64-gnu || true",
 		"dev": "react-router dev",
 		"build": "react-router build",
 		"start": "react-router-serve ./build/server/index.js",
