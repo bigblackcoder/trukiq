@@ -1,6 +1,4 @@
 {
-  "buildCommand": "npm install --legacy-peer-deps && npm run build",
-  "outputDirectory": ".vercel/output",
   "installCommand": "npm install --legacy-peer-deps",
-  "framework": "react-router"
+  "framework": null
 }
