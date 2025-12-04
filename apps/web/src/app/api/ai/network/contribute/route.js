@@ -85,7 +85,7 @@ export async function POST(request) {
         tp.type as truck_type,
         tp.year as truck_year
       FROM trip_completions tc
-      JOIN load_analyses la ON tc.prediction_id = la.id
+      JOIN load_analyses la ON tc.load_analysis_id = la.id
       JOIN truck_profiles tp ON la.truck_id = tp.id
       WHERE tc.id = ${trip_completion_id}
       AND tc.user_id = ${userId}

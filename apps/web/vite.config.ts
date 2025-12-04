@@ -16,6 +16,16 @@ import { restartEnvFileChange } from './plugins/restartEnvFileChange';
 export default defineConfig({
   // Keep them available via import.meta.env.NEXT_PUBLIC_*
   envPrefix: 'NEXT_PUBLIC_',
+  // SSR build options to support top-level await
+  ssr: {
+    target: 'node',
+  },
+  build: {
+    target: 'esnext',
+  },
+  esbuild: {
+    target: 'esnext',
+  },
   optimizeDeps: {
     // Explicitly include dependencies that need CJS to ESM conversion
     include: [
@@ -36,7 +46,6 @@ export default defineConfig({
       'lightningcss',
       'vite',
       'esbuild',
-      'crypto',
     ],
   },
   logLevel: 'info',
@@ -82,8 +91,6 @@ export default defineConfig({
       '@auth/create/react': '@hono/auth-js/react',
       '@auth/create': path.resolve(__dirname, './src/__create/@auth/create'),
       '@': path.resolve(__dirname, 'src'),
-      // Polyfill crypto for browser builds
-      crypto: 'crypto-browserify',
     },
     dedupe: ['react', 'react-dom'],
   },

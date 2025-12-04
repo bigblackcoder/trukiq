@@ -7,6 +7,7 @@ import {
 } from "@vis.gl/react-google-maps";
 import { MapPin, Truck } from "lucide-react";
 import { DropdownMenu } from "./DropdownMenu";
+import { useGoogleMapsApiKey } from "@/contexts/PublicConfigContext";
 
 export function TruckLocationMapCard({
   telemetryData,
@@ -14,9 +15,8 @@ export function TruckLocationMapCard({
   activeDropdown,
   onDropdownClick,
 }) {
-  // Access Google Maps API key from environment
-  // The nextPublicProcessEnv plugin makes NEXT_PUBLIC_* vars available on client
-  const API_KEY = process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY;
+  // Access Google Maps API key from context (runtime config)
+  const { apiKey: API_KEY, isLoading: isLoadingApiKey } = useGoogleMapsApiKey();
 
   // Default to Los Angeles if no telemetry data
   const position = telemetryData
@@ -67,7 +67,14 @@ export function TruckLocationMapCard({
       </div>
 
       <div className="h-80 rounded-lg overflow-hidden border">
-        {API_KEY ? (
+        {isLoadingApiKey ? (
+          <div className="flex items-center justify-center h-full bg-gray-100">
+            <div className="text-center">
+              <div className="w-8 h-8 border-2 border-blue-500 border-t-transparent rounded-full animate-spin mx-auto mb-2" />
+              <p className="text-sm text-gray-500">Loading map...</p>
+            </div>
+          </div>
+        ) : API_KEY ? (
           <APIProvider apiKey={API_KEY}>
             <Map
               style={{ width: "100%", height: "100%" }}

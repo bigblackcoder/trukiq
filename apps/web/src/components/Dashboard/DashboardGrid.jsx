@@ -19,6 +19,9 @@ import { BrakeTemperaturePredictionCard } from "./Cards/BrakeTemperaturePredicti
 import { EngineDiagnosticsCard } from "./Cards/EngineDiagnosticsCard";
 import { TruckLocationMapCard } from "./Cards/TruckLocationMapCard";
 import { WeatherCard } from "./Cards/WeatherCard";
+import { IntegrationStatusCard } from "./Cards/IntegrationStatusCard";
+import { FuelCardWidget } from "./Cards/FuelCardWidget";
+import { LiveTripCard } from "./Cards/LiveTripCard";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { WobbleCard } from "@/components/aceternity/wobble-card";
@@ -185,7 +188,10 @@ export function DashboardGrid({
             Live
           </Badge>
         </div>
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
+          {/* Live Trip Card - Real-time ELD trip progress */}
+          <LiveTripCard />
+
           {/* Grade Intelligence Card - with Wobble effect */}
           {telemetryData?.grade_intelligence && (
             <WobbleCard containerClassName="h-full">
@@ -394,15 +400,17 @@ export function DashboardGrid({
         </div>
       </section>
 
-      {/* Weather Section */}
+      {/* Weather & Integrations Section */}
       <section>
         <h2 className="text-sm font-semibold text-foreground uppercase tracking-wide mb-4">
-          Conditions
+          Conditions & Integrations
         </h2>
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
           <Card>
             <WeatherCard location="Los Angeles" />
           </Card>
+          <IntegrationStatusCard />
+          <FuelCardWidget />
         </div>
       </section>
     </div>

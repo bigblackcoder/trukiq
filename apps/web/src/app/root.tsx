@@ -27,6 +27,8 @@ import { ThemeProvider } from '@/contexts/ThemeContext';
 // @ts-ignore
 import { NotificationProvider } from '@/contexts/NotificationContext';
 // @ts-ignore
+import { PublicConfigProvider } from '@/contexts/PublicConfigContext';
+// @ts-ignore
 import { SessionProvider } from '@auth/create/react';
 import { useNavigate } from 'react-router';
 import { serializeError } from 'serialize-error';
@@ -382,7 +384,8 @@ export function Layout({ children }: { children: ReactNode }) {
         <Meta />
         <Links />
         <script type="module" src="/src/__create/dev-error-overlay.js"></script>
-        <link rel="icon" href="/src/__create/favicon.png" />
+        <link rel="icon" href="https://ucarecdn.com/2a5060b5-8e8f-4c51-8fa3-723daa3f457d/-/format/auto/" />
+        <title>TrukIQ</title>
         <LoadFonts />
       </head>
       <body suppressHydrationWarning>
@@ -412,11 +415,13 @@ function ClientProviders({ children }: { children: ReactNode }) {
 
   // On client, wrap with providers
   return (
-    <ThemeProvider>
-      <NotificationProvider>
-        {children}
-      </NotificationProvider>
-    </ThemeProvider>
+    <PublicConfigProvider>
+      <ThemeProvider>
+        <NotificationProvider>
+          {children}
+        </NotificationProvider>
+      </ThemeProvider>
+    </PublicConfigProvider>
   );
 }
 

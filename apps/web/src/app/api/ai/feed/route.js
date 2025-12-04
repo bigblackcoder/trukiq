@@ -57,93 +57,110 @@ export async function GET(request) {
       WHERE u.auth_user_id = ${userId}
     `;
 
-    const userTruckIds = userTrucksResult.map((t) => t.id);
-
-    // Build the main feed query
-    let orderClause = "";
-    switch (sort) {
-      case "profit":
-        orderClause = "predicted_profit DESC NULLS LAST";
-        break;
-      case "recent":
-        orderClause = "created_at DESC";
-        break;
-      case "distance":
-        orderClause = "route_miles ASC NULLS LAST";
-        break;
-      case "relevance":
-      default:
-        // Relevance score combines multiple factors
-        orderClause = `
-          CASE
-            WHEN recommendation = 'TAKE' THEN 3
-            WHEN recommendation = 'CONSIDER' THEN 2
-            ELSE 1
-          END DESC,
-          confidence_score DESC NULLS LAST,
-          predicted_profit DESC NULLS LAST,
-          created_at DESC
-        `;
-        break;
-    }
-
-    // Filter clause
-    let filterClause = "";
-    if (filter === "take") {
-      filterClause = "AND recommendation = 'TAKE'";
-    } else if (filter === "consider") {
-      filterClause = "AND recommendation = 'CONSIDER'";
-    } else if (filter === "pass") {
-      filterClause = "AND recommendation = 'PASS'";
-    }
+    // userTruckIds available if needed for filtering
+    // const userTruckIds = userTrucksResult.map((t) => t.id);
 
     // Get feed items (recent predictions without decisions)
-    const feedItems = await sql`
-      SELECT
-        la.id,
-        la.truck_id,
-        la.origin_address,
-        la.destination_address,
-        la.origin_lat,
-        la.origin_lng,
-        la.destination_lat,
-        la.destination_lng,
-        la.load_weight_lbs,
-        la.rate_offered,
-        la.route_miles,
-        la.predicted_profit,
-        la.confidence_score,
-        la.recommendation,
-        la.corridor_id,
-        la.user_decision,
-        la.created_at,
-        tp.nickname as truck_nickname,
-        tp.make as truck_make,
-        tp.model as truck_model,
-        CASE
-          WHEN la.corridor_id = ANY(${preferredCorridors}::text[]) THEN true
-          ELSE false
-        END as is_preferred_corridor
-      FROM load_analyses la
-      JOIN truck_profiles tp ON la.truck_id = tp.id
-      WHERE la.user_id = ${userId}
-      AND la.user_decision IS NULL
-      AND la.created_at > NOW() - INTERVAL '7 days'
-      ${sql.raw(filterClause)}
-      ORDER BY ${sql.raw(orderClause)}
-      LIMIT ${limit}
-      OFFSET ${offset}
-    `;
+    // Note: Using separate queries for different filters since Neon serverless doesn't support sql.raw()
+    let feedItems;
+    let countResult;
 
-    // Get total count for pagination
-    const countResult = await sql`
-      SELECT COUNT(*) as total
-      FROM load_analyses la
-      WHERE la.user_id = ${userId}
-      AND la.user_decision IS NULL
-      AND la.created_at > NOW() - INTERVAL '7 days'
-      ${sql.raw(filterClause)}
-    `;
+    // Execute different queries based on filter
+    if (filter === "take") {
+      feedItems = await sql`
+        SELECT
+          la.id, la.truck_id, la.origin_address, la.destination_address,
+          la.origin_lat, la.origin_lng, la.destination_lat, la.destination_lng,
+          la.load_weight_lbs, la.rate_offered, la.route_miles, la.predicted_profit,
+          la.confidence_score, la.recommendation, la.corridor_id, la.user_decision,
+          la.created_at, tp.nickname as truck_nickname, tp.make as truck_make, tp.model as truck_model,
+          CASE WHEN la.corridor_id = ANY(${preferredCorridors}::text[]) THEN true ELSE false END as is_preferred_corridor
+        FROM load_analyses la
+        JOIN truck_profiles tp ON la.truck_id = tp.id
+        WHERE la.user_id = ${userId}
+        AND la.user_decision IS NULL
+        AND la.created_at > NOW() - INTERVAL '7 days'
+        AND la.recommendation = 'TAKE'
+        ORDER BY confidence_score DESC NULLS LAST, predicted_profit DESC NULLS LAST, created_at DESC
+        LIMIT ${limit} OFFSET ${offset}
+      `;
+      countResult = await sql`
+        SELECT COUNT(*) as total FROM load_analyses la
+        WHERE la.user_id = ${userId} AND la.user_decision IS NULL
+        AND la.created_at > NOW() - INTERVAL '7 days' AND la.recommendation = 'TAKE'
+      `;
+    } else if (filter === "consider") {
+      feedItems = await sql`
+        SELECT
+          la.id, la.truck_id, la.origin_address, la.destination_address,
+          la.origin_lat, la.origin_lng, la.destination_lat, la.destination_lng,
+          la.load_weight_lbs, la.rate_offered, la.route_miles, la.predicted_profit,
+          la.confidence_score, la.recommendation, la.corridor_id, la.user_decision,
+          la.created_at, tp.nickname as truck_nickname, tp.make as truck_make, tp.model as truck_model,
+          CASE WHEN la.corridor_id = ANY(${preferredCorridors}::text[]) THEN true ELSE false END as is_preferred_corridor
+        FROM load_analyses la
+        JOIN truck_profiles tp ON la.truck_id = tp.id
+        WHERE la.user_id = ${userId}
+        AND la.user_decision IS NULL
+        AND la.created_at > NOW() - INTERVAL '7 days'
+        AND la.recommendation = 'CONSIDER'
+        ORDER BY confidence_score DESC NULLS LAST, predicted_profit DESC NULLS LAST, created_at DESC
+        LIMIT ${limit} OFFSET ${offset}
+      `;
+      countResult = await sql`
+        SELECT COUNT(*) as total FROM load_analyses la
+        WHERE la.user_id = ${userId} AND la.user_decision IS NULL
+        AND la.created_at > NOW() - INTERVAL '7 days' AND la.recommendation = 'CONSIDER'
+      `;
+    } else if (filter === "pass") {
+      feedItems = await sql`
+        SELECT
+          la.id, la.truck_id, la.origin_address, la.destination_address,
+          la.origin_lat, la.origin_lng, la.destination_lat, la.destination_lng,
+          la.load_weight_lbs, la.rate_offered, la.route_miles, la.predicted_profit,
+          la.confidence_score, la.recommendation, la.corridor_id, la.user_decision,
+          la.created_at, tp.nickname as truck_nickname, tp.make as truck_make, tp.model as truck_model,
+          CASE WHEN la.corridor_id = ANY(${preferredCorridors}::text[]) THEN true ELSE false END as is_preferred_corridor
+        FROM load_analyses la
+        JOIN truck_profiles tp ON la.truck_id = tp.id
+        WHERE la.user_id = ${userId}
+        AND la.user_decision IS NULL
+        AND la.created_at > NOW() - INTERVAL '7 days'
+        AND la.recommendation = 'PASS'
+        ORDER BY confidence_score DESC NULLS LAST, predicted_profit DESC NULLS LAST, created_at DESC
+        LIMIT ${limit} OFFSET ${offset}
+      `;
+      countResult = await sql`
+        SELECT COUNT(*) as total FROM load_analyses la
+        WHERE la.user_id = ${userId} AND la.user_decision IS NULL
+        AND la.created_at > NOW() - INTERVAL '7 days' AND la.recommendation = 'PASS'
+      `;
+    } else {
+      // Default: all items with relevance sorting
+      feedItems = await sql`
+        SELECT
+          la.id, la.truck_id, la.origin_address, la.destination_address,
+          la.origin_lat, la.origin_lng, la.destination_lat, la.destination_lng,
+          la.load_weight_lbs, la.rate_offered, la.route_miles, la.predicted_profit,
+          la.confidence_score, la.recommendation, la.corridor_id, la.user_decision,
+          la.created_at, tp.nickname as truck_nickname, tp.make as truck_make, tp.model as truck_model,
+          CASE WHEN la.corridor_id = ANY(${preferredCorridors}::text[]) THEN true ELSE false END as is_preferred_corridor
+        FROM load_analyses la
+        JOIN truck_profiles tp ON la.truck_id = tp.id
+        WHERE la.user_id = ${userId}
+        AND la.user_decision IS NULL
+        AND la.created_at > NOW() - INTERVAL '7 days'
+        ORDER BY
+          CASE WHEN la.recommendation = 'TAKE' THEN 3 WHEN la.recommendation = 'CONSIDER' THEN 2 ELSE 1 END DESC,
+          la.confidence_score DESC NULLS LAST, la.predicted_profit DESC NULLS LAST, la.created_at DESC
+        LIMIT ${limit} OFFSET ${offset}
+      `;
+      countResult = await sql`
+        SELECT COUNT(*) as total FROM load_analyses la
+        WHERE la.user_id = ${userId} AND la.user_decision IS NULL
+        AND la.created_at > NOW() - INTERVAL '7 days'
+      `;
+    }
 
     const total = parseInt(countResult[0]?.total || 0);
 

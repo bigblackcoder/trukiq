@@ -100,7 +100,7 @@ export async function POST(request) {
 
     // Check if trip already completed
     const existingCompletion = await sql`
-      SELECT id FROM trip_completions WHERE prediction_id = ${prediction_id}
+      SELECT id FROM trip_completions WHERE load_analysis_id = ${prediction_id}
     `;
 
     if (existingCompletion.length > 0) {
@@ -144,36 +144,32 @@ export async function POST(request) {
     // Insert trip completion
     const insertResult = await sql`
       INSERT INTO trip_completions (
-        prediction_id,
+        load_analysis_id,
         user_id,
         actual_fuel_gallons,
         actual_fuel_cost,
-        actual_mpg,
         actual_revenue,
-        actual_profit,
         actual_time_hours,
-        fuel_variance_percent,
-        profit_variance_percent,
-        time_variance_percent,
+        actual_profit,
+        fuel_variance_pct,
+        profit_variance,
         data_quality_score,
-        context_tags,
-        notes,
+        driver_notes,
+        conditions,
         flagged_for_review
       ) VALUES (
         ${prediction_id},
         ${userId},
         ${actual_fuel_gallons},
         ${actual_fuel_cost},
-        ${actualMpg},
         ${actual_revenue},
-        ${actualProfit},
         ${actual_time_hours},
+        ${actualProfit},
         ${fuelVariancePercent},
-        ${profitVariancePercent},
-        ${timeVariancePercent},
+        ${actualProfit - prediction.predicted_profit},
         ${qualityResult.score},
-        ${JSON.stringify(context_tags || [])},
         ${notes || null},
+        ${JSON.stringify({ context_tags: context_tags || [] })},
         ${qualityResult.flagged}
       )
       RETURNING id
@@ -252,11 +248,11 @@ async function triggerRetraining(userId) {
         la.corridor_id,
         tp.mpg_loaded as truck_base_mpg
       FROM trip_completions tc
-      JOIN load_analyses la ON tc.prediction_id = la.id
+      JOIN load_analyses la ON tc.load_analysis_id = la.id
       JOIN truck_profiles tp ON la.truck_id = tp.id
       WHERE tc.user_id = ${userId}
       AND tc.data_quality_score >= 0.5
-      ORDER BY tc.created_at DESC
+      ORDER BY tc.completed_at DESC
       LIMIT 20
     `;
 
@@ -366,9 +362,9 @@ export async function GET(request) {
         la.predicted_profit,
         la.recommendation
       FROM trip_completions tc
-      JOIN load_analyses la ON tc.prediction_id = la.id
+      JOIN load_analyses la ON tc.load_analysis_id = la.id
       WHERE tc.user_id = ${userId}
-      ORDER BY tc.created_at DESC
+      ORDER BY tc.completed_at DESC
       LIMIT ${limit}
       OFFSET ${offset}
     `;

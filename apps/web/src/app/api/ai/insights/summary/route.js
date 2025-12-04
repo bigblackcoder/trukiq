@@ -75,13 +75,13 @@ export async function GET(request) {
     // Previous period accuracy
     const prevAccuracyResult = await sql`
       SELECT
-        AVG(ABS(tc.actual_profit - lp.predicted_profit) / NULLIF(ABS(lp.predicted_profit), 0) * 100) as avg_error_pct
+        AVG(ABS(tc.actual_profit - la.predicted_profit) / NULLIF(ABS(la.predicted_profit), 0) * 100) as avg_error_pct
       FROM trip_completions tc
-      JOIN load_predictions lp ON tc.prediction_id = lp.id
-      WHERE lp.user_id = ${userId}
-        AND tc.created_at >= ${prevStartDate}
-        AND tc.created_at < ${prevEndDate}
-        AND lp.predicted_profit IS NOT NULL
+      JOIN load_analyses la ON tc.load_analysis_id = la.id
+      WHERE la.user_id = ${userId}
+        AND tc.completed_at >= ${prevStartDate}
+        AND tc.completed_at < ${prevEndDate}
+        AND la.predicted_profit IS NOT NULL
     `;
 
     const prevAiAccuracy = prevAccuracyResult[0]?.avg_error_pct

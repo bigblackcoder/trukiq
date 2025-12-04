@@ -364,6 +364,119 @@ export async function POST(request) {
       }
     }
 
+    // Onboarding fields
+    try {
+      await sql`ALTER TABLE users ADD COLUMN IF NOT EXISTS onboarding_completed BOOLEAN DEFAULT false`;
+      results.columns_added.push('users.onboarding_completed');
+    } catch (e) {
+      if (!e.message.includes('already exists')) {
+        results.errors.push(`users.onboarding_completed: ${e.message}`);
+      }
+    }
+
+    try {
+      await sql`ALTER TABLE users ADD COLUMN IF NOT EXISTS fleet_size INTEGER DEFAULT 1`;
+      results.columns_added.push('users.fleet_size');
+    } catch (e) {
+      if (!e.message.includes('already exists')) {
+        results.errors.push(`users.fleet_size: ${e.message}`);
+      }
+    }
+
+    try {
+      await sql`ALTER TABLE users ADD COLUMN IF NOT EXISTS operation_type VARCHAR(50) DEFAULT 'owner_operator'`;
+      results.columns_added.push('users.operation_type');
+    } catch (e) {
+      if (!e.message.includes('already exists')) {
+        results.errors.push(`users.operation_type: ${e.message}`);
+      }
+    }
+
+    try {
+      await sql`ALTER TABLE users ADD COLUMN IF NOT EXISTS home_base_city VARCHAR(100)`;
+      results.columns_added.push('users.home_base_city');
+    } catch (e) {
+      if (!e.message.includes('already exists')) {
+        results.errors.push(`users.home_base_city: ${e.message}`);
+      }
+    }
+
+    try {
+      await sql`ALTER TABLE users ADD COLUMN IF NOT EXISTS home_base_state VARCHAR(2)`;
+      results.columns_added.push('users.home_base_state');
+    } catch (e) {
+      if (!e.message.includes('already exists')) {
+        results.errors.push(`users.home_base_state: ${e.message}`);
+      }
+    }
+
+    try {
+      await sql`ALTER TABLE users ADD COLUMN IF NOT EXISTS max_deadhead_miles INTEGER DEFAULT 100`;
+      results.columns_added.push('users.max_deadhead_miles');
+    } catch (e) {
+      if (!e.message.includes('already exists')) {
+        results.errors.push(`users.max_deadhead_miles: ${e.message}`);
+      }
+    }
+
+    try {
+      await sql`ALTER TABLE users ADD COLUMN IF NOT EXISTS fuel_price_per_gallon DECIMAL(5,2) DEFAULT 3.50`;
+      results.columns_added.push('users.fuel_price_per_gallon');
+    } catch (e) {
+      if (!e.message.includes('already exists')) {
+        results.errors.push(`users.fuel_price_per_gallon: ${e.message}`);
+      }
+    }
+
+    try {
+      await sql`ALTER TABLE users ADD COLUMN IF NOT EXISTS cost_per_mile DECIMAL(5,2)`;
+      results.columns_added.push('users.cost_per_mile');
+    } catch (e) {
+      if (!e.message.includes('already exists')) {
+        results.errors.push(`users.cost_per_mile: ${e.message}`);
+      }
+    }
+
+    // Manual trip entry columns on load_analyses
+    try {
+      await sql`ALTER TABLE load_analyses ADD COLUMN IF NOT EXISTS is_manual_entry BOOLEAN DEFAULT false`;
+      results.columns_added.push('load_analyses.is_manual_entry');
+    } catch (e) {
+      if (!e.message.includes('already exists')) {
+        results.errors.push(`load_analyses.is_manual_entry: ${e.message}`);
+      }
+    }
+
+    try {
+      await sql`ALTER TABLE load_analyses ADD COLUMN IF NOT EXISTS manual_entry_date TIMESTAMPTZ`;
+      results.columns_added.push('load_analyses.manual_entry_date');
+    } catch (e) {
+      if (!e.message.includes('already exists')) {
+        results.errors.push(`load_analyses.manual_entry_date: ${e.message}`);
+      }
+    }
+
+    // User settings table for cost breakdown
+    try {
+      await sql`
+        CREATE TABLE IF NOT EXISTS user_settings (
+          id SERIAL PRIMARY KEY,
+          user_id INTEGER UNIQUE NOT NULL,
+          cost_breakdown JSONB DEFAULT '{}',
+          preferred_corridors TEXT[] DEFAULT '{}',
+          created_at TIMESTAMPTZ DEFAULT NOW(),
+          updated_at TIMESTAMPTZ DEFAULT NOW()
+        )
+      `;
+      results.tables_created.push('user_settings');
+    } catch (e) {
+      if (!e.message.includes('already exists')) {
+        results.errors.push(`user_settings: ${e.message}`);
+      } else {
+        results.tables_created.push('user_settings (already exists)');
+      }
+    }
+
     // ========================================
     // SEED DEFAULT FEATURE FLAGS
     // ========================================

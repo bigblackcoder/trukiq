@@ -37,6 +37,11 @@ for (const method of ['log', 'info', 'warn', 'error', 'debug'] as const) {
 const pool = new Pool({
   connectionString: process.env.DATABASE_URL,
 });
+
+// Add error handling for database pool
+pool.on('error', (err) => {
+  console.error('Unexpected error on idle database client', err);
+});
 const adapter = NeonAdapter(pool);
 
 const app = new Hono();
@@ -274,7 +279,42 @@ app.all('/api/auth/*', async (c, next) => {
 });
 app.route(API_BASENAME, api);
 
-export default await createHonoServer({
-  app,
-  defaultLogger: false,
+// Add global error handlers for unhandled rejections and exceptions
+process.on('unhandledRejection', (reason, promise) => {
+  console.error('[FATAL] Unhandled Rejection at:', promise, 'reason:', reason);
 });
+
+process.on('uncaughtException', (error) => {
+  console.error('[FATAL] Uncaught Exception:', error);
+  process.exit(1);
+});
+
+// Wrap server initialization in an async IIFE to properly catch all errors
+async function startServer() {
+  console.log('[DEBUG] startServer() called');
+  console.log('[DEBUG] PORT:', process.env.PORT);
+  console.log('[DEBUG] HOST:', process.env.HOST);
+  console.log('[DEBUG] NODE_ENV:', process.env.NODE_ENV);
+  console.log('[DEBUG] Current directory:', process.cwd());
+
+  try {
+    console.log('[DEBUG] About to call createHonoServer...');
+
+    const server = await createHonoServer({
+      app,
+      defaultLogger: false,
+    });
+
+    console.log('[DEBUG] createHonoServer returned successfully');
+    return server;
+  } catch (error) {
+    console.error('[FATAL] Failed to create Hono server:', error);
+    console.error('[FATAL] Error stack:', error instanceof Error ? error.stack : 'No stack');
+    process.exit(1);
+  }
+}
+
+// Export the promise - this allows the module to be imported while the server starts
+const serverPromise = startServer();
+
+export default serverPromise;

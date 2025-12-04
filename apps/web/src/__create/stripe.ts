@@ -1,5 +1,4 @@
-import lodash from 'lodash';
-const { partial } = lodash;
+import { partial } from 'lodash-es';
 import regularStripe from 'npm:stripe';
 import type Stripe from 'stripe';
 

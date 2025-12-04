@@ -33,8 +33,11 @@ import { NotificationPreferencesCard } from "@/components/AI/NotificationPrefere
 import { TeamManagementCard } from "@/components/AI/TeamManagementCard";
 import { Building2 } from "lucide-react";
 
+import { Link2 } from "lucide-react";
+
 const TABS = [
   { id: "team", label: "Team", icon: Building2 },
+  { id: "integrations", label: "Integrations", icon: Link2, href: "/settings/integrations" },
   { id: "equipment", label: "Equipment", icon: Truck },
   { id: "costs", label: "Operating Costs", icon: DollarSign },
   { id: "routes", label: "Preferred Routes", icon: MapPin },
@@ -120,6 +123,21 @@ export default function SettingsPage() {
           <div className="flex gap-2 overflow-x-auto pb-4 mb-6">
             {TABS.map((tab) => {
               const Icon = tab.icon;
+
+              // If tab has href, render as link
+              if (tab.href) {
+                return (
+                  <a
+                    key={tab.id}
+                    href={tab.href}
+                    className="flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium whitespace-nowrap transition-colors bg-white text-slate-600 hover:bg-slate-50 border"
+                  >
+                    <Icon className="w-4 h-4" />
+                    {tab.label}
+                  </a>
+                );
+              }
+
               return (
                 <button
                   key={tab.id}
