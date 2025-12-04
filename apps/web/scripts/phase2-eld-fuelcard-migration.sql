@@ -16,7 +16,7 @@ BEGIN;
 -- ============================================================
 CREATE TABLE IF NOT EXISTS eld_connections (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-  user_id TEXT NOT NULL REFERENCES auth_users(id) ON DELETE CASCADE,
+  user_id UUID NOT NULL REFERENCES auth_users(id) ON DELETE CASCADE,
   provider VARCHAR(50) NOT NULL, -- 'samsara', 'motive'
   access_token TEXT NOT NULL, -- AES-256 encrypted
   refresh_token TEXT, -- AES-256 encrypted
@@ -141,7 +141,7 @@ CREATE INDEX IF NOT EXISTS idx_eld_trips_load_analysis ON eld_trips(load_analysi
 -- ============================================================
 CREATE TABLE IF NOT EXISTS fuel_card_connections (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-  user_id TEXT NOT NULL REFERENCES auth_users(id) ON DELETE CASCADE,
+  user_id UUID NOT NULL REFERENCES auth_users(id) ON DELETE CASCADE,
   provider VARCHAR(50) NOT NULL, -- 'wex', 'efs', 'comdata', 'rts'
   account_id VARCHAR(100), -- account number (masked in responses)
   api_key_encrypted TEXT, -- AES-256 encrypted API key/credentials
