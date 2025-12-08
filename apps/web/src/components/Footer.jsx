@@ -25,7 +25,7 @@ export default function Footer() {
           >
             Weight Calculator
           </a>
-          <span className="text-gray-400">© 2025 TrukIQ</span>
+          <span className="text-gray-400">© {new Date().getFullYear()} TrukIQ</span>
         </div>
       </div>
     </footer>

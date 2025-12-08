@@ -117,9 +117,17 @@ function MainComponent() {
               </div>
             </div>
             <div className="space-y-2">
-              <label className="block text-sm font-medium text-slate-700">
-                Password
-              </label>
+              <div className="flex items-center justify-between">
+                <label className="block text-sm font-medium text-slate-700">
+                  Password
+                </label>
+                <a
+                  href="/account/forgot-password"
+                  className="text-sm text-[#2563EB] hover:text-[#1D4ED8] font-medium"
+                >
+                  Forgot password?
+                </a>
+              </div>
               <div className="overflow-hidden rounded-xl border border-slate-200 bg-white px-4 py-3 focus-within:border-[#2563EB] focus-within:ring-2 focus-within:ring-[#2563EB]/20 transition-all">
                 <input
                   required
@@ -170,7 +178,7 @@ function MainComponent() {
             alt="TrukIQ Logo"
             className="w-32 h-32"
           />
-          <p className="text-sm text-slate-500">&copy; 2024 All rights reserved.</p>
+          <p className="text-sm text-slate-500">&copy; {new Date().getFullYear()} All rights reserved.</p>
         </div>
       </footer>
     </div>

@@ -56,7 +56,7 @@ export function PaywallModal({ isOpen, onClose, usageCount = 0, limit = 3 }) {
           <div className="flex items-baseline justify-between">
             <span className="text-lg font-semibold text-slate-900">Pro Plan</span>
             <div>
-              <span className="text-2xl font-bold text-slate-900">$39</span>
+              <span className="text-2xl font-bold text-slate-900">$29</span>
               <span className="text-slate-500">/month</span>
             </div>
           </div>

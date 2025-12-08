@@ -311,7 +311,7 @@ function MainComponent() {
       </div>
 
       <footer className="py-4 text-center text-sm text-slate-500">
-        <p>&copy; 2024 TrukIQ. All rights reserved.</p>
+        <p>&copy; {new Date().getFullYear()} TrukIQ. All rights reserved.</p>
       </footer>
     </div>
   );

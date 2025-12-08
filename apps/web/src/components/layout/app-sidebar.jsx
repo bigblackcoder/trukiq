@@ -61,6 +61,10 @@ export function AppSidebar({ user }) {
   const { state } = useSidebar();
   const isCollapsed = state === "collapsed";
   const { role, isLoading: roleLoading } = useUserRole();
+  const { profile: userProfile } = useUserProfile();
+
+  // Get display name: prefer profile name, then session user name, then email prefix, then fallback
+  const displayName = userProfile?.name || user?.name || user?.email?.split('@')[0] || "User";
 
   const isActive = (href) => {
     if (href === "/") return location.pathname === "/";

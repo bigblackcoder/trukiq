@@ -1,12 +1,19 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useSession } from "@auth/create/react";
 import { Check, Zap, Building2, Rocket, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
+import { 
+  initializeRevenueCat, 
+  identifyUser, 
+  getOfferings, 
+  purchasePackage,
+  hasActiveSubscription 
+} from "@/utils/revenuecat";
 
 const PLANS = [
   {
@@ -33,7 +40,7 @@ const PLANS = [
     id: "pro",
     name: "Pro",
     description: "For owner-operators who want to maximize profits",
-    price: 39,
+    price: 29,
     interval: "month",
     priceId: "price_pro_monthly", // Replace with actual Stripe Price ID
     features: [
@@ -74,6 +81,47 @@ const PLANS = [
 export default function PricingPage() {
   const { data: session } = useSession();
   const [loadingPlan, setLoadingPlan] = useState(null);
+  const [offerings, setOfferings] = useState(null);
+  const [hasPro, setHasPro] = useState(false);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    async function setupRevenueCat() {
+      try {
+        await initializeRevenueCat();
+        
+        if (session?.user?.id) {
+          await identifyUser(session.user.id);
+          const hasActive = await hasActiveSubscription("pro");
+          setHasPro(hasActive);
+          
+          // Load offerings
+          const offeringsData = await getOfferings();
+          if (offeringsData?.current) {
+            setOfferings(offeringsData.current);
+            
+            // Debug: Log available packages to help verify RevenueCat setup
+            console.log("📦 RevenueCat Offerings:", offeringsData.current);
+            console.log("📦 Available Packages:", offeringsData.current.availablePackages?.map(pkg => ({
+              identifier: pkg.identifier,
+              packageType: pkg.packageType,
+              productId: pkg.storeProduct?.identifier,
+              title: pkg.storeProduct?.title,
+              price: pkg.storeProduct?.priceString
+            })));
+          } else {
+            console.warn("⚠️ No RevenueCat offerings found. Make sure offerings are configured in RevenueCat dashboard.");
+          }
+        }
+      } catch (error) {
+        console.error("Failed to setup RevenueCat:", error);
+      } finally {
+        setLoading(false);
+      }
+    }
+
+    setupRevenueCat();
+  }, [session]);
 
   const handleSubscribe = async (plan) => {
     if (plan.id === "free") return;
@@ -82,28 +130,79 @@ export default function PricingPage() {
       return;
     }
 
+    if (!session?.user?.id) {
+      alert("Please sign in to subscribe");
+      return;
+    }
+
     setLoadingPlan(plan.id);
 
     try {
-      const response = await fetch("/api/stripe/checkout", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          priceId: plan.priceId,
-          email: session?.user?.email,
-        }),
+      // Find the package in offerings
+      if (!offerings) {
+        const offeringsData = await getOfferings();
+        if (!offeringsData?.current) {
+          throw new Error("No subscription plans available");
+        }
+        setOfferings(offeringsData.current);
+      }
+
+      // Find package by identifier - using exact identifiers from RevenueCat
+      const packageId = plan.id === "pro" ? "pro_monthly" : plan.id === "fleet" ? "fleet_monthly" : plan.id;
+      
+      const packageToPurchase = offerings?.availablePackages?.find(
+        (pkg) => {
+          const pkgId = pkg.identifier || "";
+          const productId = pkg.storeProduct?.identifier || "";
+          // Match by package identifier or product identifier
+          return pkgId === packageId || productId === packageId;
+        }
+      );
+      
+      // Debug: Log what we're looking for and what we found
+      console.log(`🔍 Looking for ${plan.id} plan...`, {
+        lookingFor: packageId,
+        availablePackages: offerings?.availablePackages?.map(pkg => ({
+          identifier: pkg.identifier,
+          productId: pkg.storeProduct?.identifier,
+          packageType: pkg.packageType
+        })),
+        found: packageToPurchase ? {
+          identifier: packageToPurchase.identifier,
+          productId: packageToPurchase.storeProduct?.identifier
+        } : null
       });
 
-      const data = await response.json();
+      if (!packageToPurchase) {
+        // Fallback: try to find any monthly package
+        const monthlyPackage = offerings?.availablePackages?.find(
+          (pkg) => pkg.packageType === "MONTHLY"
+        );
+        
+        if (!monthlyPackage) {
+          throw new Error("Subscription plan not found. Please contact support.");
+        }
 
-      if (data.url) {
-        window.location.href = data.url;
+        const result = await purchasePackage(monthlyPackage);
+        if (result.success) {
+          alert("Subscription successful! Welcome to Pro.");
+          window.location.reload();
+        } else {
+          throw new Error(result.error || "Purchase failed");
+        }
       } else {
-        alert("Failed to create checkout session. Please try again.");
+        const result = await purchasePackage(packageToPurchase);
+        if (result.success) {
+          alert("Subscription successful! Welcome to Pro.");
+          setHasPro(true);
+          window.location.reload();
+        } else {
+          throw new Error(result.error || "Purchase failed");
+        }
       }
     } catch (error) {
       console.error("Checkout error:", error);
-      alert("Something went wrong. Please try again.");
+      alert(error.message || "Something went wrong. Please try again.");
     } finally {
       setLoadingPlan(null);
     }
@@ -182,7 +281,12 @@ export default function PricingPage() {
                 {/* CTA Button */}
                 <Button
                   onClick={() => handleSubscribe(plan)}
-                  disabled={plan.id === "free" || loadingPlan === plan.id}
+                  disabled={
+                    plan.id === "free" || 
+                    loadingPlan === plan.id || 
+                    loading ||
+                    (plan.id === "pro" && hasPro)
+                  }
                   variant={plan.popular ? "default" : "outline"}
                   className="w-full"
                   size="lg"
@@ -192,6 +296,8 @@ export default function PricingPage() {
                       <Loader2 className="w-4 h-4 mr-2 animate-spin" />
                       Processing...
                     </>
+                  ) : plan.id === "pro" && hasPro ? (
+                    "Current Plan"
                   ) : (
                     plan.cta
                   )}
@@ -224,8 +330,8 @@ export default function PricingPage() {
             <div className="p-4 bg-card rounded-lg border">
               <h3 className="font-semibold mb-2">What payment methods do you accept?</h3>
               <p className="text-muted-foreground text-sm">
-                We accept all major credit cards (Visa, Mastercard, Amex) via Stripe's
-                secure payment processing.
+                We accept all major credit cards (Visa, Mastercard, Amex) via secure
+                payment processing powered by RevenueCat.
               </p>
             </div>
           </div>

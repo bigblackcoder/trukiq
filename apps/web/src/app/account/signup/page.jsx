@@ -249,7 +249,7 @@ function MainComponent() {
             alt="TrukIQ Logo"
             className="w-32 h-32"
           />
-          <p className="text-sm text-slate-500">&copy; 2024 All rights reserved.</p>
+          <p className="text-sm text-slate-500">&copy; {new Date().getFullYear()} All rights reserved.</p>
         </div>
       </footer>
     </div>
