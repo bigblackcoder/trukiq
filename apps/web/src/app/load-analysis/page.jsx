@@ -35,9 +35,8 @@ export default function LoadAnalysisPage() {
   const [currentPrediction, setCurrentPrediction] = useState(null);
   const [showPaywall, setShowPaywall] = useState(false);
 
-  // Freemium usage tracking
-  // TODO: Get userPlan from auth context when subscription system is ready
-  const { usageCount, limit, hasReachedLimit, incrementUsage, canAnalyze, isPro } = useUsageLimit("free");
+  // Freemium usage tracking - now uses subscription context
+  const { usageCount, limit, hasReachedLimit, incrementUsage, canAnalyze, isPro } = useUsageLimit();
 
   const {
     prediction,

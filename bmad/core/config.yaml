@@ -1,0 +1,18 @@
+# BMAD Core Configuration
+# This file contains core settings used by all BMAD agents and workflows
+
+# Project Information
+project_name: "trukiq"
+bmad_folder: "bmad"
+
+# User Settings
+user_name: "Jack"
+communication_language: "English"
+
+# Output Configuration
+output_folder: "bmad/docs/project"
+
+# Installation Settings
+install_user_docs: true
+kb_install: true
+

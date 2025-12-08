@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Run User Profile Migration</title>
+  <style>
+    body {
+      font-family: system-ui, -apple-system, sans-serif;
+      max-width: 600px;
+      margin: 50px auto;
+      padding: 20px;
+    }
+    button {
+      background: #3B82F6;
+      color: white;
+      border: none;
+      padding: 12px 24px;
+      border-radius: 8px;
+      font-size: 16px;
+      cursor: pointer;
+      margin: 10px 0;
+    }
+    button:hover {
+      background: #2563EB;
+    }
+    button:disabled {
+      background: #9CA3AF;
+      cursor: not-allowed;
+    }
+    #result {
+      margin-top: 20px;
+      padding: 15px;
+      border-radius: 8px;
+      white-space: pre-wrap;
+    }
+    .success {
+      background: #D1FAE5;
+      color: #065F46;
+      border: 1px solid #10B981;
+    }
+    .error {
+      background: #FEE2E2;
+      color: #991B1B;
+      border: 1px solid #EF4444;
+    }
+  </style>
+</head>
+<body>
+  <h1>User Profile Migration</h1>
+  <p>This will add missing columns to the users table to fix 500 errors on:</p>
+  <ul>
+    <li><code>/api/subscription/plan</code></li>
+    <li><code>/api/user/profile</code></li>
+  </ul>
+  
+  <button id="runMigration" onclick="runMigration()">Run Migration</button>
+  
+  <div id="result"></div>
+
+  <script>
+    async function runMigration() {
+      const button = document.getElementById('runMigration');
+      const result = document.getElementById('result');
+      
+      button.disabled = true;
+      button.textContent = 'Running...';
+      result.textContent = 'Running migration...';
+      result.className = '';
+      
+      try {
+        const response = await fetch('/api/migrations/user-profile', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+          },
+        });
+        
+        const data = await response.json();
+        
+        if (data.success) {
+          result.textContent = '✅ Migration successful!\n\n' + JSON.stringify(data, null, 2);
+          result.className = 'success';
+          button.textContent = 'Migration Complete';
+        } else {
+          result.textContent = '❌ Migration failed:\n\n' + JSON.stringify(data, null, 2);
+          result.className = 'error';
+          button.disabled = false;
+          button.textContent = 'Try Again';
+        }
+      } catch (error) {
+        result.textContent = '❌ Error: ' + error.message;
+        result.className = 'error';
+        button.disabled = false;
+        button.textContent = 'Try Again';
+      }
+    }
+  </script>
+</body>
+</html>
+

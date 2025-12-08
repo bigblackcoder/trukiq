@@ -18,6 +18,10 @@ agent:
       - Find if this exists, if it does, always treat it as the bible I plan and execute against: `**/project-context.md`
 
   menu:
+    - trigger: workflow-init
+      workflow: "{project-root}/{bmad_folder}/bmm/workflows/workflow-status/init/workflow.yaml"
+      description: Initialize BMad Method workflow tracking and choose your planning track (Quick Flow, BMad Method, or Enterprise)
+
     - trigger: brainstorm-project
       workflow: "{project-root}/{bmad_folder}/bmm/workflows/1-analysis/brainstorm-project/workflow.yaml"
       description: Guided Brainstorming scoped to product development ideation and problem discovery
@@ -37,6 +41,32 @@ agent:
     - trigger: party-mode
       workflow: "{project-root}/{bmad_folder}/core/workflows/party-mode/workflow.yaml"
       description: Bring the whole team in to chat with other expert agents from the party
+
+    # Special Agents - Creative Intelligence Suite (CIS)
+    - trigger: brainstorm
+      workflow: "{project-root}/{bmad_folder}/workflows/brainstorming/workflow.yaml"
+      description: 🧠 Brainstorming with Carson - Elite brainstorming specialist for creative ideation and innovation
+
+    - trigger: solve
+      workflow: "{project-root}/{bmad_folder}/workflows/problem-solving/workflow.yaml"
+      description: 🔬 Problem-solving with Dr. Quinn - Systematic problem-solving expert using TRIZ and root cause analysis
+
+    - trigger: design
+      workflow: "{project-root}/{bmad_folder}/workflows/design-thinking/workflow.yaml"
+      description: 🎨 Design thinking with Maya - Human-centered design expert for empathy-driven innovation
+
+    - trigger: innovate
+      workflow: "{project-root}/{bmad_folder}/workflows/innovation-strategy/workflow.yaml"
+      description: ⚡ Innovation strategy with Victor - Disruptive innovation oracle for business model innovation
+
+    - trigger: story
+      workflow: "{project-root}/{bmad_folder}/workflows/storytelling/workflow.yaml"
+      description: 📖 Storytelling with Sophia - Master storyteller for crafting compelling narratives
+
+    # Quick Flow - Rapid Development
+    - trigger: quick-dev
+      workflow: "{project-root}/{bmad_folder}/bmm/workflows/bmad-quick-flow/quick-dev/workflow.yaml"
+      description: 🚀 Quick Flow with Barry - Elite solo developer for rapid feature implementation
 
     - trigger: advanced-elicitation
       exec: "{project-root}/{bmad_folder}/core/tasks/advanced-elicitation.xml"

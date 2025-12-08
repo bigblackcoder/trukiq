@@ -1,4 +1,5 @@
 import sql from "@/app/api/utils/sql";
+import { regulatoryService } from "@/services/regulations/RegulatoryService";
 
 // Generate load positioning recommendations
 function generateLoadPositioningRecommendations(calculation) {
@@ -195,7 +196,7 @@ function calculateProfitability(cargoWeight, totalWeight, quotedRate = 2.35, dis
 }
 
 // Calculate axle weight distribution with enhanced analysis
-function calculateWeightDistribution(cargoWeight, truckSpecs = {}) {
+async function calculateWeightDistribution(cargoWeight, truckSpecs = {}, jurisdiction = "federal") {
   // Standard truck weights (empty)
   const emptyTractorWeight = truckSpecs.empty_weight || 17000; // lbs
   const emptyTrailerWeight = 13000; // lbs
@@ -203,30 +204,48 @@ function calculateWeightDistribution(cargoWeight, truckSpecs = {}) {
   // Calculate total loaded weight
   const totalWeight = emptyTractorWeight + emptyTrailerWeight + cargoWeight;
 
+  // Empty tractor weight distribution (typical: 40% steer, 60% drive)
+  const emptySteerWeight = emptyTractorWeight * 0.4; // ~6,800 lbs for 17,000 lb tractor
+  const emptyDriveWeight = emptyTractorWeight * 0.6; // ~10,200 lbs for 17,000 lb tractor
+
   // Weight distribution calculations
-  // Steer axle: typically carries front of tractor + portion of cargo
-  const steerAxle = 12000 + cargoWeight * 0.1; // 10% of cargo to steer
+  // Steer axle: empty tractor front + portion of cargo (10% of cargo goes to steer)
+  const steerAxle = emptySteerWeight + cargoWeight * 0.1;
 
-  // Drive axles: rear tractor + portion of cargo
-  const driveAxles = 12000 + cargoWeight * 0.25; // 25% of cargo to drive
+  // Drive axles: empty tractor rear + portion of cargo (25% of cargo goes to drive)
+  const driveAxles = emptyDriveWeight + cargoWeight * 0.25;
 
-  // Trailer axles: trailer weight + remaining cargo
-  const trailerAxles = emptyTrailerWeight + cargoWeight * 0.65; // 65% of cargo to trailer
+  // Trailer axles: empty trailer + remaining cargo (65% of cargo goes to trailer)
+  const trailerAxles = emptyTrailerWeight + cargoWeight * 0.65;
 
-  // Legal limits (Federal Bridge Formula)
-  const limits = {
-    steer: 12000,
-    drive: 34000,
-    trailer: 34000,
-    total: 80000,
+  // Get legal limits from RegulatoryService (supports Federal Bridge Formula)
+  const axleConfig = {
+    driveSpacing: truckSpecs.drive_axle_spacing || 8.5, // feet
+    driveAxles: truckSpecs.drive_axles || 2,
+    trailerSpacing: truckSpecs.trailer_axle_spacing || 8.5, // feet
+    trailerAxles: truckSpecs.trailer_axles || 2,
   };
 
-  // Check legal compliance
-  const isLegal =
-    steerAxle <= limits.steer &&
-    driveAxles <= limits.drive &&
-    trailerAxles <= limits.trailer &&
-    totalWeight <= limits.total;
+  let limits;
+  try {
+    limits = await regulatoryService.getWeightLimits(jurisdiction, axleConfig);
+  } catch (error) {
+    console.error("Error fetching weight limits, using defaults:", error);
+    limits = regulatoryService.getFederalDefaults();
+  }
+
+  // Check legal compliance using RegulatoryService
+  const compliance = regulatoryService.checkCompliance(
+    {
+      steer: steerAxle,
+      drive: driveAxles,
+      trailer: trailerAxles,
+      total: totalWeight,
+    },
+    limits
+  );
+
+  const isLegal = compliance.isLegal;
 
   // Calculate available capacity more accurately
   const steerCapacityRemaining = limits.steer - steerAxle;
@@ -255,27 +274,15 @@ function calculateWeightDistribution(cargoWeight, truckSpecs = {}) {
     available_capacity: Math.round(availableCapacity),
     limits,
     warnings: [
-      ...(steerAxle > limits.steer
-        ? [
-            `Steer axle overweight by ${Math.round(steerAxle - limits.steer).toLocaleString()} lbs`,
-          ]
-        : []),
-      ...(driveAxles > limits.drive
-        ? [
-            `Drive axles overweight by ${Math.round(driveAxles - limits.drive).toLocaleString()} lbs`,
-          ]
-        : []),
-      ...(trailerAxles > limits.trailer
-        ? [
-            `Trailer axles overweight by ${Math.round(trailerAxles - limits.trailer).toLocaleString()} lbs`,
-          ]
-        : []),
-      ...(totalWeight > limits.total
-        ? [
-            `Total weight exceeds limit by ${Math.round(totalWeight - limits.total).toLocaleString()} lbs`,
-          ]
-        : []),
+      ...compliance.violations.map((v) => 
+        `${v.axle.charAt(0).toUpperCase() + v.axle.slice(1)} axle overweight by ${v.overage.toLocaleString()} lbs`
+      ),
+      ...compliance.warnings.map((w) => 
+        `${w.axle.charAt(0).toUpperCase() + w.axle.slice(1)} axle at ${w.percentage.toFixed(1)}% capacity`
+      ),
     ],
+    violations: compliance.violations,
+    compliance_warnings: compliance.warnings,
     capacity_breakdown: {
       steer_remaining: Math.round(steerCapacityRemaining),
       drive_remaining: Math.round(driveCapacityRemaining),
@@ -350,8 +357,11 @@ export async function POST(request) {
       }
     }
 
+    // Get jurisdiction from request (default to federal)
+    const jurisdiction = body.jurisdiction || "federal";
+
     // Calculate weight distribution with recommendations
-    const calculation = calculateWeightDistribution(actualCargoWeight, truckSpecs);
+    const calculation = await calculateWeightDistribution(actualCargoWeight, truckSpecs, jurisdiction);
     
     // Recalculate profitability with provided rate and distance if available
     if (quoted_rate || distance) {

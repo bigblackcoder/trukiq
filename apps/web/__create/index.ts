@@ -106,19 +106,19 @@ if (process.env.AUTH_SECRET) {
         csrfToken: {
           options: {
             secure: process.env.NODE_ENV === 'production',
-            sameSite: process.env.NODE_ENV === 'production' ? 'none' : 'lax',
+            sameSite: 'lax', // Use 'lax' for same-origin requests (better compatibility)
           },
         },
         sessionToken: {
           options: {
             secure: process.env.NODE_ENV === 'production',
-            sameSite: process.env.NODE_ENV === 'production' ? 'none' : 'lax',
+            sameSite: 'lax', // Use 'lax' for same-origin requests (better compatibility)
           },
         },
         callbackUrl: {
           options: {
             secure: process.env.NODE_ENV === 'production',
-            sameSite: process.env.NODE_ENV === 'production' ? 'none' : 'lax',
+            sameSite: 'lax', // Use 'lax' for same-origin requests (better compatibility)
           },
         },
       },

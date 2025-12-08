@@ -25,6 +25,7 @@ import { LiveTripCard } from "./Cards/LiveTripCard";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { WobbleCard } from "@/components/aceternity/wobble-card";
+import { useDashboardPreferences } from "@/hooks/useDashboardPreferences";
 
 export function DashboardGrid({
   telemetryData,
@@ -33,6 +34,12 @@ export function DashboardGrid({
   activeDropdown,
   handleDropdownClick,
 }) {
+  const { isCardVisible, isLoaded } = useDashboardPreferences();
+
+  // Don't render until preferences are loaded to avoid flash
+  if (!isLoaded) {
+    return null;
+  }
   return (
     <div className="p-4 md:p-6 space-y-6">
       {/* Map Card - Full width hero section */}
@@ -48,11 +55,16 @@ export function DashboardGrid({
       </section>
 
       {/* Primary Metrics Strip - 2x2 on mobile, 4-column on desktop */}
-      <section>
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-          {/* Current Grade Intelligence */}
-          <MetricCard
-            cardId="grade"
+      {isCardVisible("metric-grade") ||
+      isCardVisible("metric-speed") ||
+      isCardVisible("metric-fuel-efficiency") ||
+      isCardVisible("metric-weight") ? (
+        <section>
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+            {/* Current Grade Intelligence */}
+            {isCardVisible("metric-grade") && (
+              <MetricCard
+                cardId="metric-grade"
             title="Current Grade"
             value={
               telemetryData
@@ -82,11 +94,13 @@ export function DashboardGrid({
                 action: () => console.log("Grade alerts"),
               },
             ]}
-          />
+              />
+            )}
 
-          {/* Speed & Location */}
-          <MetricCard
-            cardId="speed"
+            {/* Speed & Location */}
+            {isCardVisible("metric-speed") && (
+              <MetricCard
+                cardId="metric-speed"
             title="Current Speed"
             value={telemetryData ? `${Math.round(telemetryData.speed)} mph` : "--"}
             subtitle="Monitoring for grade impact"
@@ -108,11 +122,13 @@ export function DashboardGrid({
                 action: () => console.log("Speed efficiency"),
               },
             ]}
-          />
+              />
+            )}
 
-          {/* Fuel Efficiency with Prediction */}
-          <MetricCard
-            cardId="fuel-efficiency"
+            {/* Fuel Efficiency with Prediction */}
+            {isCardVisible("metric-fuel-efficiency") && (
+              <MetricCard
+                cardId="metric-fuel-efficiency"
             title="Fuel Efficiency"
             value={
               telemetryData
@@ -142,11 +158,13 @@ export function DashboardGrid({
                 action: () => console.log("Fuel tips"),
               },
             ]}
-          />
+              />
+            )}
 
-          {/* Total Weight */}
-          <MetricCard
-            cardId="weight"
+            {/* Total Weight */}
+            {isCardVisible("metric-weight") && (
+              <MetricCard
+                cardId="metric-weight"
             title="Total Weight"
             value={
               telemetryData
@@ -173,61 +191,76 @@ export function DashboardGrid({
                 action: () => console.log("DOT compliance"),
               },
             ]}
-          />
-        </div>
-      </section>
+              />
+            )}
+          </div>
+        </section>
+      ) : null}
 
       {/* Intelligence Section - 2-column on desktop with Wobble effect */}
-      <section>
-        <div className="flex items-center gap-2 mb-4">
-          <Sparkles className="w-4 h-4 text-primary" />
-          <h2 className="text-sm font-semibold text-foreground uppercase tracking-wide">
-            AI Intelligence
-          </h2>
-          <Badge variant="default" className="bg-primary/10 text-primary hover:bg-primary/20">
-            Live
-          </Badge>
-        </div>
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
-          {/* Live Trip Card - Real-time ELD trip progress */}
-          <LiveTripCard />
+      {isCardVisible("ai-live-trip") ||
+      isCardVisible("ai-grade-intelligence") ||
+      isCardVisible("ai-brake-prediction") ? (
+        <section>
+          <div className="flex items-center gap-2 mb-4">
+            <Sparkles className="w-4 h-4 text-primary" />
+            <h2 className="text-sm font-semibold text-foreground uppercase tracking-wide">
+              AI Intelligence
+            </h2>
+            <Badge variant="default" className="bg-primary/10 text-primary hover:bg-primary/20">
+              Live
+            </Badge>
+          </div>
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
+            {/* Live Trip Card - Real-time ELD trip progress */}
+            {isCardVisible("ai-live-trip") && <LiveTripCard />}
 
-          {/* Grade Intelligence Card - with Wobble effect */}
-          {telemetryData?.grade_intelligence && (
-            <WobbleCard containerClassName="h-full">
-              <GradeIntelligenceCard
-                gradeData={telemetryData.grade_intelligence}
-                activeDropdown={activeDropdown}
-                onDropdownClick={handleDropdownClick}
-              />
-            </WobbleCard>
-          )}
+            {/* Grade Intelligence Card - with Wobble effect */}
+            {isCardVisible("ai-grade-intelligence") &&
+              telemetryData?.grade_intelligence && (
+                <WobbleCard containerClassName="h-full">
+                  <GradeIntelligenceCard
+                    gradeData={telemetryData.grade_intelligence}
+                    activeDropdown={activeDropdown}
+                    onDropdownClick={handleDropdownClick}
+                  />
+                </WobbleCard>
+              )}
 
-          {/* Brake Temperature Prediction Chart - with Wobble effect */}
-          {telemetryData?.grade_intelligence?.brake_temperature_predictions && (
-            <WobbleCard containerClassName="h-full">
-              <BrakeTemperaturePredictionCard
-                predictions={
-                  telemetryData.grade_intelligence.brake_temperature_predictions
-                }
-                currentTemp={telemetryData.brake_temp}
-                activeDropdown={activeDropdown}
-                onDropdownClick={handleDropdownClick}
-              />
-            </WobbleCard>
-          )}
-        </div>
-      </section>
+            {/* Brake Temperature Prediction Chart - with Wobble effect */}
+            {isCardVisible("ai-brake-prediction") &&
+              telemetryData?.grade_intelligence?.brake_temperature_predictions && (
+                <WobbleCard containerClassName="h-full">
+                  <BrakeTemperaturePredictionCard
+                    predictions={
+                      telemetryData.grade_intelligence.brake_temperature_predictions
+                    }
+                    currentTemp={telemetryData.brake_temp}
+                    activeDropdown={activeDropdown}
+                    onDropdownClick={handleDropdownClick}
+                  />
+                </WobbleCard>
+              )}
+          </div>
+        </section>
+      ) : null}
 
       {/* Secondary Metrics - 2x3 grid on mobile, 3-column on desktop */}
-      <section>
-        <h2 className="text-sm font-semibold text-foreground uppercase tracking-wide mb-4">
-          Vehicle Telemetry
-        </h2>
-        <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
-          {/* Brake Temperature with Prediction */}
-          <MetricCard
-            cardId="brake-temp"
+      {isCardVisible("metric-brake-temp") ||
+      isCardVisible("metric-engine-rpm") ||
+      isCardVisible("metric-air-pressure") ||
+      isCardVisible("metric-location") ||
+      isCardVisible("card-weight-distribution") ||
+      isCardVisible("card-engine-diagnostics") ? (
+        <section>
+          <h2 className="text-sm font-semibold text-foreground uppercase tracking-wide mb-4">
+            Vehicle Telemetry
+          </h2>
+          <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
+            {/* Brake Temperature with Prediction */}
+            {isCardVisible("metric-brake-temp") && (
+              <MetricCard
+                cardId="metric-brake-temp"
             title="Brake Temperature"
             value={
               telemetryData ? `${Math.round(telemetryData.brake_temp)}°F` : "--"
@@ -262,11 +295,13 @@ export function DashboardGrid({
                 action: () => console.log("Brake alerts"),
               },
             ]}
-          />
+              />
+            )}
 
-          {/* Engine RPM */}
-          <MetricCard
-            cardId="engine-rpm"
+            {/* Engine RPM */}
+            {isCardVisible("metric-engine-rpm") && (
+              <MetricCard
+                cardId="metric-engine-rpm"
             title="Engine RPM"
             value={telemetryData ? Math.round(telemetryData.engine_rpm) : "--"}
             subtitle="Engine performance"
@@ -285,11 +320,13 @@ export function DashboardGrid({
                 action: () => console.log("Engine maintenance"),
               },
             ]}
-          />
+              />
+            )}
 
-          {/* Air Pressure */}
-          <MetricCard
-            cardId="air-pressure"
+            {/* Air Pressure */}
+            {isCardVisible("metric-air-pressure") && (
+              <MetricCard
+                cardId="metric-air-pressure"
             title="Air Pressure"
             value={
               telemetryData
@@ -318,11 +355,13 @@ export function DashboardGrid({
                 action: () => console.log("Air diagnostics"),
               },
             ]}
-          />
+              />
+            )}
 
-          {/* Location Info */}
-          <MetricCard
-            cardId="location"
+            {/* Location Info */}
+            {isCardVisible("metric-location") && (
+              <MetricCard
+                cardId="metric-location"
             title="Location"
             value="Los Angeles, CA"
             subtitle={telemetryData?.location_lat && telemetryData?.location_lng
@@ -343,76 +382,93 @@ export function DashboardGrid({
                 action: () => console.log("Nearby services"),
               },
             ]}
-          />
+              />
+            )}
 
-          {/* Weight Distribution */}
-          {telemetryData && (
-            <WeightDistributionCard
-              telemetryData={telemetryData}
-              activeDropdown={activeDropdown}
-              onDropdownClick={handleDropdownClick}
-            />
-          )}
+            {/* Weight Distribution */}
+            {isCardVisible("card-weight-distribution") &&
+              telemetryData && (
+                <WeightDistributionCard
+                  telemetryData={telemetryData}
+                  activeDropdown={activeDropdown}
+                  onDropdownClick={handleDropdownClick}
+                />
+              )}
 
-          {/* Engine Diagnostics */}
-          {telemetryData && (
-            <EngineDiagnosticsCard
-              telemetryData={telemetryData}
-              activeDropdown={activeDropdown}
-              onDropdownClick={handleDropdownClick}
-            />
-          )}
-        </div>
-      </section>
+            {/* Engine Diagnostics */}
+            {isCardVisible("card-engine-diagnostics") &&
+              telemetryData && (
+                <EngineDiagnosticsCard
+                  telemetryData={telemetryData}
+                  activeDropdown={activeDropdown}
+                  onDropdownClick={handleDropdownClick}
+                />
+              )}
+          </div>
+        </section>
+      ) : null}
 
       {/* Fuel & Cost Section - 3-column on desktop */}
-      <section>
-        <h2 className="text-sm font-semibold text-foreground uppercase tracking-wide mb-4">
-          Fuel Management
-        </h2>
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-          {/* Fuel Management Card */}
-          {fuelData && (
-            <FuelManagementCard
-              fuelData={fuelData}
-              activeDropdown={activeDropdown}
-              onDropdownClick={handleDropdownClick}
-            />
-          )}
+      {isCardVisible("card-fuel-management") ||
+      isCardVisible("card-fuel-stations") ||
+      isCardVisible("card-cost-analysis") ? (
+        <section>
+          <h2 className="text-sm font-semibold text-foreground uppercase tracking-wide mb-4">
+            Fuel Management
+          </h2>
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+            {/* Fuel Management Card */}
+            {isCardVisible("card-fuel-management") &&
+              fuelData && (
+                <FuelManagementCard
+                  fuelData={fuelData}
+                  activeDropdown={activeDropdown}
+                  onDropdownClick={handleDropdownClick}
+                />
+              )}
 
-          {/* Fuel Stations Card */}
-          {fuelData && (
-            <FuelStationsCard
-              fuelData={fuelData}
-              activeDropdown={activeDropdown}
-              onDropdownClick={handleDropdownClick}
-            />
-          )}
+            {/* Fuel Stations Card */}
+            {isCardVisible("card-fuel-stations") &&
+              fuelData && (
+                <FuelStationsCard
+                  fuelData={fuelData}
+                  activeDropdown={activeDropdown}
+                  onDropdownClick={handleDropdownClick}
+                />
+              )}
 
-          {/* Cost Analysis Card */}
-          {fuelData && (
-            <CostAnalysisCard
-              fuelData={fuelData}
-              activeDropdown={activeDropdown}
-              onDropdownClick={handleDropdownClick}
-            />
-          )}
-        </div>
-      </section>
+            {/* Cost Analysis Card */}
+            {isCardVisible("card-cost-analysis") &&
+              fuelData && (
+                <CostAnalysisCard
+                  fuelData={fuelData}
+                  activeDropdown={activeDropdown}
+                  onDropdownClick={handleDropdownClick}
+                />
+              )}
+          </div>
+        </section>
+      ) : null}
 
       {/* Weather & Integrations Section */}
-      <section>
-        <h2 className="text-sm font-semibold text-foreground uppercase tracking-wide mb-4">
-          Conditions & Integrations
-        </h2>
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-          <Card>
-            <WeatherCard location="Los Angeles" />
-          </Card>
-          <IntegrationStatusCard />
-          <FuelCardWidget />
-        </div>
-      </section>
+      {isCardVisible("card-weather") ||
+      isCardVisible("card-integration-status") ||
+      isCardVisible("card-fuel-card-widget") ? (
+        <section>
+          <h2 className="text-sm font-semibold text-foreground uppercase tracking-wide mb-4">
+            Conditions & Integrations
+          </h2>
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+            {isCardVisible("card-weather") && (
+              <Card>
+                <WeatherCard location="Los Angeles" />
+              </Card>
+            )}
+            {isCardVisible("card-integration-status") && <IntegrationStatusCard />}
+            {isCardVisible("card-fuel-card-widget") && <FuelCardWidget />}
+          </div>
+        </section>
+      ) : null}
     </div>
   );
 }

@@ -14,6 +14,8 @@ import {
   ChevronUp,
 } from "lucide-react";
 import { useTeam } from "@/hooks/useTeam";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import { toast } from "sonner";
 
 export function TeamManagementCard() {
   const {
@@ -39,6 +41,11 @@ export function TeamManagementCard() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [message, setMessage] = useState(null);
   const [expandedTeam, setExpandedTeam] = useState(null);
+  const [confirmRemove, setConfirmRemove] = useState({
+    open: false,
+    memberId: null,
+    memberName: null,
+  });
 
   // Load team members when a team is selected
   useEffect(() => {
@@ -63,9 +70,13 @@ export function TeamManagementCard() {
     if (result.success) {
       setShowCreateTeam(false);
       setNewTeamName("");
-      setMessage({ type: "success", text: "Team created successfully!" });
+      toast.success("Team created!", {
+        description: `${newTeamName.trim()} is ready. Start inviting members!`,
+      });
     } else {
-      setMessage({ type: "error", text: result.error });
+      toast.error("Failed to create team", {
+        description: result.error || "Please try again.",
+      });
     }
   };
 
@@ -78,39 +89,66 @@ export function TeamManagementCard() {
       setShowInviteForm(false);
       setInviteEmail("");
       setInviteRole("member");
-      setMessage({ type: "success", text: result.message || "Invitation sent!" });
+      toast.success("Invitation sent!", {
+        description: `${inviteEmail.trim()} will receive an email invitation.`,
+      });
       loadMembers(selectedTeam.id);
     } else {
-      setMessage({ type: "error", text: result.error });
+      toast.error("Failed to send invitation", {
+        description: result.error || "Please try again.",
+      });
     }
   };
 
-  const handleRemoveMember = async (memberId) => {
-    if (!selectedTeam || !confirm("Remove this team member?")) return;
+  const handleRemoveMember = (memberId, memberName) => {
+    setConfirmRemove({
+      open: true,
+      memberId,
+      memberName: memberName || "this member",
+    });
+  };
+
+  const confirmRemoveMember = async () => {
+    const { memberId } = confirmRemove;
+    if (!selectedTeam || !memberId) return;
+
     const result = await removeMember(selectedTeam.id, memberId);
     if (result.success) {
-      setMessage({ type: "success", text: "Member removed" });
+      toast.success("Team member removed", {
+        description: `${confirmRemove.memberName} has been removed from the team.`,
+      });
       loadMembers(selectedTeam.id);
     } else {
-      setMessage({ type: "error", text: result.error });
+      toast.error("Failed to remove member", {
+        description: result.error || "Please try again.",
+      });
     }
+    setConfirmRemove({ open: false, memberId: null, memberName: null });
   };
 
   const handleAcceptInvitation = async (invitationId) => {
     const result = await acceptInvitation(invitationId);
     if (result.success) {
-      setMessage({ type: "success", text: result.message });
+      toast.success("Invitation accepted!", {
+        description: "You've been added to the team.",
+      });
     } else {
-      setMessage({ type: "error", text: result.error });
+      toast.error("Failed to accept invitation", {
+        description: result.error || "Please try again.",
+      });
     }
   };
 
   const handleDeclineInvitation = async (invitationId) => {
     const result = await declineInvitation(invitationId);
     if (result.success) {
-      setMessage({ type: "success", text: result.message });
+      toast.success("Invitation declined", {
+        description: "The invitation has been removed.",
+      });
     } else {
-      setMessage({ type: "error", text: result.error });
+      toast.error("Failed to decline invitation", {
+        description: result.error || "Please try again.",
+      });
     }
   };
 
@@ -412,7 +450,7 @@ export function TeamManagementCard() {
                                 member.user_id !== team.owner_id &&
                                 member.status === "active" && (
                                   <button
-                                    onClick={() => handleRemoveMember(member.id)}
+                                    onClick={() => handleRemoveMember(member.id, member.name || member.email)}
                                     className="p-1.5 text-red-500 hover:bg-red-50 rounded"
                                     title="Remove member"
                                   >
@@ -454,6 +492,18 @@ export function TeamManagementCard() {
           Multi-user access • Role-based permissions
         </p>
       </div>
+
+      {/* Confirmation Dialog */}
+      <ConfirmDialog
+        open={confirmRemove.open}
+        onOpenChange={(open) => setConfirmRemove({ ...confirmRemove, open })}
+        title="Remove team member?"
+        description={`Are you sure you want to remove ${confirmRemove.memberName} from this team? They will lose access to team data and features.`}
+        confirmLabel="Remove Member"
+        cancelLabel="Cancel"
+        onConfirm={confirmRemoveMember}
+        destructive={true}
+      />
     </div>
   );
 }

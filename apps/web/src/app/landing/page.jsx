@@ -34,7 +34,7 @@ export default function LandingPage() {
           <img
             src="https://ucarecdn.com/2a5060b5-8e8f-4c51-8fa3-723daa3f457d/-/format/auto/"
             alt="TrukIQ Logo"
-            className="w-32 h-32 md:w-40 md:h-40 transition-transform duration-300 group-hover:scale-105"
+            className="w-24 h-24 md:w-28 md:h-28 transition-transform duration-300 group-hover:scale-105"
           />
         </Link>
 
@@ -196,7 +196,7 @@ export default function LandingPage() {
         </div>
       </section>
 
-      {/* Real Example Box - Enhanced */}
+      {/* Value Proposition Box - Enhanced */}
       <section className="px-6 md:px-12 lg:px-16 py-12">
         <div className="max-w-4xl mx-auto bg-gradient-to-r from-amber-50 via-orange-50 to-yellow-50 border border-amber-200/60 rounded-3xl p-8 lg:p-10 shadow-sm">
           <div className="flex items-start gap-4 mb-6">
@@ -204,27 +204,23 @@ export default function LandingPage() {
               <DollarSign size={24} className="text-amber-600" />
             </div>
             <div>
-              <h3 className="text-xl font-bold text-gray-900 mb-1">Real Driver Success Story</h3>
-              <div className="flex items-center gap-1">
-                {[...Array(5)].map((_, i) => (
-                  <Star key={i} size={14} className="text-amber-400 fill-amber-400" />
-                ))}
-              </div>
+              <h3 className="text-xl font-bold text-gray-900 mb-1">See Your True Profitability</h3>
+              <p className="text-gray-600 text-sm">Real insights from real calculations</p>
             </div>
           </div>
           <p className="text-gray-700 mb-6 text-lg leading-relaxed">
-            <strong className="text-gray-900">Marcus, Owner-Operator from Texas:</strong> "I was taking loads that looked good on paper
-            but were actually losing me money after fuel and deadhead miles. TrukIQ showed me my <strong className="text-amber-700">true cost per mile
-            was $0.23 higher</strong> than I thought. In the first month, I used the load analysis tool to decline
-            3 unprofitable loads and found better alternatives."
+            Many owner-operators discover their <strong className="text-gray-900">actual cost per mile is 15-25% higher</strong> than they estimated
+            when factoring in deadhead miles, fuel price variations, and maintenance costs. TrukIQ's load analysis tool
+            shows you the <strong className="text-amber-700">true profit on every load</strong> before you accept it, helping you make
+            smarter decisions that directly impact your bottom line.
           </p>
           <div className="bg-white rounded-2xl p-5 inline-flex items-center gap-4 shadow-sm border border-amber-100">
             <div className="w-12 h-12 bg-green-100 rounded-xl flex items-center justify-center">
               <TrendingUp className="text-green-600" size={24} />
             </div>
             <div>
-              <span className="text-3xl font-bold text-green-600">+$2,847</span>
-              <p className="text-gray-600 text-sm font-medium">extra profit in first 30 days</p>
+              <span className="text-3xl font-bold text-green-600">Know Before You Go</span>
+              <p className="text-gray-600 text-sm font-medium">Make data-driven load decisions</p>
             </div>
           </div>
         </div>
@@ -342,12 +338,17 @@ export default function LandingPage() {
       <section className="px-6 md:px-12 lg:px-16 py-20 bg-gradient-to-r from-slate-900 via-slate-800 to-slate-900 text-white relative overflow-hidden">
         <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,_var(--tw-gradient-stops))] from-blue-900/20 via-transparent to-transparent"></div>
         <div className="max-w-7xl mx-auto relative z-10">
-          <div className="grid md:grid-cols-4 gap-10 text-center">
+          <div className="text-center mb-12">
+            <h2 className="text-3xl md:text-4xl font-bold mb-4">Built for Owner-Operators Like You</h2>
+            <p className="text-gray-300 text-lg max-w-2xl mx-auto">
+              Join the early community of drivers who are taking control of their profitability
+            </p>
+          </div>
+          <div className="grid md:grid-cols-3 gap-10 text-center">
             {[
-              { value: "2,500+", label: "Active Drivers" },
-              { value: "$4.2M", label: "Saved in Fuel Costs" },
-              { value: "98%", label: "Customer Satisfaction" },
-              { value: "15 min", label: "Avg. Setup Time" }
+              { value: "100%", label: "Free to Start", icon: "✓" },
+              { value: "5 min", label: "Quick Setup", icon: "⚡" },
+              { value: "24/7", label: "Always Available", icon: "🌙" }
             ].map((stat, i) => (
               <div key={i} className="group">
                 <div className="text-5xl font-bold bg-gradient-to-r from-blue-400 to-cyan-400 bg-clip-text text-transparent mb-3 group-hover:scale-110 transition-transform duration-300">{stat.value}</div>
@@ -456,8 +457,8 @@ export default function LandingPage() {
             Ready to Maximize Your Profits?
           </h2>
           <p className="text-xl opacity-90 mb-10 max-w-2xl mx-auto leading-relaxed">
-            Join thousands of drivers who are already earning more with TrukIQ.
-            Start your free trial today — no credit card required.
+            Start making smarter load decisions today.
+            Sign up for free — no credit card required.
           </p>
           <Link
             to="/account/signup"
@@ -477,7 +478,7 @@ export default function LandingPage() {
               <img
                 src="https://ucarecdn.com/2a5060b5-8e8f-4c51-8fa3-723daa3f457d/-/format/auto/"
                 alt="TrukIQ Logo"
-                className="w-32 h-32"
+                className="w-24 h-24 md:w-28 md:h-28"
               />
             </div>
 

@@ -243,7 +243,7 @@ function EquipmentSettings({ settings = {}, onSave, isSaving }) {
             <select
               value={values.truck_class}
               onChange={(e) => handleChange("truck_class", e.target.value)}
-              className="w-full px-3 py-2 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+              className="w-full px-3 py-2 border border-slate-200 rounded-lg bg-white text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500"
             >
               <option value="Class 8">Class 8 (Over 33,000 lbs)</option>
               <option value="Class 7">Class 7 (26,001-33,000 lbs)</option>
@@ -258,7 +258,7 @@ function EquipmentSettings({ settings = {}, onSave, isSaving }) {
             <select
               value={values.equipment_type}
               onChange={(e) => handleChange("equipment_type", e.target.value)}
-              className="w-full px-3 py-2 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+              className="w-full px-3 py-2 border border-slate-200 rounded-lg bg-white text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500"
             >
               <option value="Dry Van">Dry Van</option>
               <option value="Reefer">Reefer</option>
@@ -277,7 +277,7 @@ function EquipmentSettings({ settings = {}, onSave, isSaving }) {
               value={values.engine_size}
               onChange={(e) => handleChange("engine_size", e.target.value)}
               placeholder="e.g., 13L, 15L"
-              className="w-full px-3 py-2 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+              className="w-full px-3 py-2 border border-slate-200 rounded-lg bg-white text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500"
             />
           </div>
 
@@ -290,7 +290,7 @@ function EquipmentSettings({ settings = {}, onSave, isSaving }) {
               value={values.year}
               onChange={(e) => handleChange("year", e.target.value)}
               placeholder="e.g., 2022"
-              className="w-full px-3 py-2 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+              className="w-full px-3 py-2 border border-slate-200 rounded-lg bg-white text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500"
             />
           </div>
 
@@ -304,7 +304,7 @@ function EquipmentSettings({ settings = {}, onSave, isSaving }) {
               value={values.avg_mpg}
               onChange={(e) => handleChange("avg_mpg", e.target.value)}
               placeholder="e.g., 6.5"
-              className="w-full px-3 py-2 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+              className="w-full px-3 py-2 border border-slate-200 rounded-lg bg-white text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500"
             />
             <p className="text-xs text-slate-400 mt-1">
               Leave blank to use AI-calculated average based on your trip history
@@ -370,7 +370,7 @@ function CostSettings({ settings = {}, onSave, isSaving }) {
                 value={values.fuel_price_per_gallon}
                 onChange={(e) => handleChange("fuel_price_per_gallon", e.target.value)}
                 placeholder="4.50"
-                className="w-full pl-7 pr-3 py-2 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                className="w-full pl-7 pr-3 py-2 border border-slate-200 rounded-lg bg-white text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500"
               />
             </div>
           </div>
@@ -387,7 +387,7 @@ function CostSettings({ settings = {}, onSave, isSaving }) {
                 value={values.cost_per_mile}
                 onChange={(e) => handleChange("cost_per_mile", e.target.value)}
                 placeholder="1.75"
-                className="w-full pl-7 pr-3 py-2 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                className="w-full pl-7 pr-3 py-2 border border-slate-200 rounded-lg bg-white text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500"
               />
             </div>
             <p className="text-xs text-slate-400 mt-1">
@@ -407,7 +407,7 @@ function CostSettings({ settings = {}, onSave, isSaving }) {
                 value={values.driver_pay_per_mile}
                 onChange={(e) => handleChange("driver_pay_per_mile", e.target.value)}
                 placeholder="0.55"
-                className="w-full pl-7 pr-3 py-2 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                className="w-full pl-7 pr-3 py-2 border border-slate-200 rounded-lg bg-white text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500"
               />
             </div>
           </div>
@@ -424,7 +424,7 @@ function CostSettings({ settings = {}, onSave, isSaving }) {
                 value={values.insurance_per_mile}
                 onChange={(e) => handleChange("insurance_per_mile", e.target.value)}
                 placeholder="0.10"
-                className="w-full pl-7 pr-3 py-2 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                className="w-full pl-7 pr-3 py-2 border border-slate-200 rounded-lg bg-white text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500"
               />
             </div>
           </div>
@@ -441,7 +441,7 @@ function CostSettings({ settings = {}, onSave, isSaving }) {
                 value={values.maintenance_per_mile}
                 onChange={(e) => handleChange("maintenance_per_mile", e.target.value)}
                 placeholder="0.15"
-                className="w-full pl-7 pr-3 py-2 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                className="w-full pl-7 pr-3 py-2 border border-slate-200 rounded-lg bg-white text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500"
               />
             </div>
           </div>
@@ -501,7 +501,7 @@ function RouteSettings({ settings = {}, onSave, isSaving }) {
               value={values.home_base}
               onChange={(e) => handleChange("home_base", e.target.value)}
               placeholder="e.g., Dallas, TX"
-              className="w-full px-3 py-2 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+              className="w-full px-3 py-2 border border-slate-200 rounded-lg bg-white text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500"
             />
             <p className="text-xs text-slate-400 mt-1">
               AI will prioritize routes that return you home
@@ -517,7 +517,7 @@ function RouteSettings({ settings = {}, onSave, isSaving }) {
               value={values.max_deadhead_miles}
               onChange={(e) => handleChange("max_deadhead_miles", e.target.value)}
               placeholder="e.g., 150"
-              className="w-full px-3 py-2 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+              className="w-full px-3 py-2 border border-slate-200 rounded-lg bg-white text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500"
             />
             <p className="text-xs text-slate-400 mt-1">
               Maximum empty miles to pick up a load
@@ -538,7 +538,7 @@ function RouteSettings({ settings = {}, onSave, isSaving }) {
                 )
               }
               placeholder="e.g., I-35, I-10, I-40"
-              className="w-full px-3 py-2 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+              className="w-full px-3 py-2 border border-slate-200 rounded-lg bg-white text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500"
             />
             <p className="text-xs text-slate-400 mt-1">
               Comma-separated list of preferred highways
@@ -559,7 +559,7 @@ function RouteSettings({ settings = {}, onSave, isSaving }) {
                 )
               }
               placeholder="e.g., Northeast, California"
-              className="w-full px-3 py-2 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+              className="w-full px-3 py-2 border border-slate-200 rounded-lg bg-white text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500"
             />
           </div>
         </div>

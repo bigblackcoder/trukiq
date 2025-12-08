@@ -33,6 +33,7 @@ import { FeedCard, FeedCardSkeleton, FeedEmptyState } from "@/components/AI/Feed
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import {
   Select,
   SelectContent,
@@ -68,12 +69,16 @@ export default function FeedPage() {
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [actionLoading, setActionLoading] = useState(null);
   const [showPaywall, setShowPaywall] = useState(false);
+  const [confirmDialog, setConfirmDialog] = useState({
+    open: false,
+    predictionId: null,
+    action: null, // 'accept' | 'reject'
+  });
 
-  // Freemium usage tracking
-  // TODO: Get userPlan from auth context when subscription system is ready
-  const { usageCount, limit, hasReachedLimit, incrementUsage, canAnalyze, isPro } = useUsageLimit("free");
+  // Freemium usage tracking - now uses subscription context
+  const { usageCount, limit, hasReachedLimit, incrementUsage, canAnalyze, isPro } = useUsageLimit();
 
-  // Filter and sort state
+  // Filter and sort state - read from URL params
   const filter = searchParams.get("filter") || "all";
   const sort = searchParams.get("sort") || "relevance";
   const offset = parseInt(searchParams.get("offset") || "0");
@@ -107,9 +112,10 @@ export default function FeedPage() {
     }
   }, [filter, sort, offset]);
 
+  // Re-fetch when URL params change (filter, sort, offset)
   useEffect(() => {
     fetchFeed();
-  }, [fetchFeed]);
+  }, [filter, sort, offset, fetchFeed]);
 
   const handleRefresh = () => {
     setIsRefreshing(true);
@@ -131,7 +137,15 @@ export default function FeedPage() {
       return;
     }
 
+    // Optimistic UI update - show loading immediately
     setActionLoading(predictionId);
+    
+    // Store original state for rollback
+    const originalItems = [...feedItems];
+    
+    // Optimistically remove from feed
+    setFeedItems((prev) => prev.filter((item) => item.id !== predictionId));
+
     try {
       const response = await fetch("/api/ai/feed", {
         method: "POST",
@@ -143,21 +157,50 @@ export default function FeedPage() {
       if (data.success) {
         // Increment usage count on successful action
         incrementUsage();
-        toast.success("Load accepted!");
-        // Remove from feed
-        setFeedItems((prev) => prev.filter((item) => item.id !== predictionId));
+        toast.success("Load accepted!", {
+          description: "Remember to complete the trip when done to improve AI accuracy.",
+          duration: 5000,
+        });
       } else {
-        toast.error("Failed to accept load");
+        // Rollback on error
+        setFeedItems(originalItems);
+        toast.error("Failed to accept load", {
+          description: data.error?.message || "Please try again.",
+        });
       }
     } catch (error) {
-      toast.error("Error accepting load");
+      // Rollback on error
+      setFeedItems(originalItems);
+      toast.error("Error accepting load", {
+        description: "Network error. Please check your connection and try again.",
+      });
     } finally {
       setActionLoading(null);
     }
   };
 
   const handleReject = async (predictionId) => {
+    // Show confirmation dialog for reject action
+    setConfirmDialog({
+      open: true,
+      predictionId,
+      action: "reject",
+    });
+  };
+
+  const confirmReject = async () => {
+    const { predictionId } = confirmDialog;
+    if (!predictionId) return;
+
+    // Optimistic UI update
     setActionLoading(predictionId);
+    
+    // Store original state for rollback
+    const originalItems = [...feedItems];
+    
+    // Optimistically remove from feed
+    setFeedItems((prev) => prev.filter((item) => item.id !== predictionId));
+
     try {
       const response = await fetch("/api/ai/feed", {
         method: "POST",
@@ -167,16 +210,25 @@ export default function FeedPage() {
 
       const data = await response.json();
       if (data.success) {
-        toast.success("Load passed");
-        // Remove from feed
-        setFeedItems((prev) => prev.filter((item) => item.id !== predictionId));
+        toast.success("Load passed", {
+          description: "This load has been removed from your feed.",
+        });
       } else {
-        toast.error("Failed to pass load");
+        // Rollback on error
+        setFeedItems(originalItems);
+        toast.error("Failed to pass load", {
+          description: data.error?.message || "Please try again.",
+        });
       }
     } catch (error) {
-      toast.error("Error passing load");
+      // Rollback on error
+      setFeedItems(originalItems);
+      toast.error("Error passing load", {
+        description: "Network error. Please check your connection and try again.",
+      });
     } finally {
       setActionLoading(null);
+      setConfirmDialog({ open: false, predictionId: null, action: null });
     }
   };
 
@@ -188,6 +240,9 @@ export default function FeedPage() {
     setSearchParams({ filter, sort, offset: String(newOffset) });
   };
 
+  // Get the item being confirmed for dialog context
+  const confirmItem = feedItems.find((item) => item.id === confirmDialog.predictionId);
+
   return (
     <AppShell title="Load Feed">
       {/* Paywall Modal */}
@@ -196,6 +251,22 @@ export default function FeedPage() {
         onClose={() => setShowPaywall(false)}
         usageCount={usageCount}
         limit={typeof limit === "number" ? limit : 3}
+      />
+
+      {/* Confirmation Dialog */}
+      <ConfirmDialog
+        open={confirmDialog.open}
+        onOpenChange={(open) => setConfirmDialog({ ...confirmDialog, open })}
+        title="Pass on this load?"
+        description={
+          confirmItem
+            ? `Are you sure you want to pass on the load from ${confirmItem.route?.origin || "origin"} to ${confirmItem.route?.destination || "destination"}? This action cannot be undone.`
+            : "Are you sure you want to pass on this load? This action cannot be undone."
+        }
+        confirmLabel="Yes, Pass"
+        cancelLabel="Cancel"
+        onConfirm={confirmReject}
+        destructive={false}
       />
 
       <div className="p-4 md:p-6 space-y-6">

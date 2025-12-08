@@ -1,5 +1,6 @@
 import { Menu, Bell, User, ChevronDown, Truck, Search, Sun, Moon } from "lucide-react";
 import { useState } from "react";
+import { useUserProfile } from "@/hooks/useUserProfile";
 
 export function Header({
   mobileMenuOpen,
@@ -12,6 +13,10 @@ export function Header({
   user,
 }) {
   const [isDarkMode, setIsDarkMode] = useState(false);
+  const { profile: userProfile } = useUserProfile();
+  
+  // Get display name: prefer profile name, then session user name, then email prefix, then fallback
+  const displayName = userProfile?.name || user?.name || user?.email?.split('@')[0] || "User";
 
   return (
     <>
@@ -61,7 +66,7 @@ export function Header({
         <div className="flex items-center space-x-4">
           <div className="hidden sm:flex items-center text-sm font-medium text-slate-600">
             <User className="w-5 h-5 mr-2 text-slate-400" />
-            {user?.name || "Demo Driver"}
+            {displayName}
           </div>
           <button
             className="relative p-2 rounded-full hover:bg-gray-100"
@@ -143,10 +148,10 @@ export function Header({
           {/* Profile avatar */}
           <div className="flex items-center gap-2 pl-2 border-l border-gray-200">
             <div className="w-8 h-8 rounded-full bg-blue-600 flex items-center justify-center text-white text-sm font-medium">
-              {user?.name?.charAt(0) || "D"}
+              {displayName?.charAt(0)?.toUpperCase() || "U"}
             </div>
             <span className="text-sm font-medium text-slate-700">
-              {user?.name || "Demo Driver"}
+              {displayName}
             </span>
           </div>
         </div>

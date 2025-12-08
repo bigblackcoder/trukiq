@@ -14,6 +14,9 @@ import {
   CreditCard,
 } from "lucide-react";
 import { useLocation } from "react-router-dom";
+import { useUserRole } from "@/hooks/useUserRole";
+import { useUserProfile } from "@/hooks/useUserProfile";
+import { canManageFleet, canViewInsights, canAnalyzeLoads, getRoleDisplayName } from "@/utils/permissions";
 import {
   Sidebar,
   SidebarContent,
@@ -31,13 +34,20 @@ import {
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { cn } from "@/lib/utils";
 
-const primaryNavItems = [
-  { href: "/", icon: Activity, label: "Dashboard" },
-  { href: "/feed", icon: Sparkles, label: "AI Feed" },
-  { href: "/insights", icon: BarChart3, label: "Insights" },
-  { href: "/weight-calculator", icon: Calculator, label: "Calculator" },
-  { href: "/fleet", icon: Truck, label: "Fleet" },
-];
+// Navigation items with role requirements
+const getPrimaryNavItems = (role) => {
+  const allItems = [
+    { href: "/", icon: Activity, label: "Dashboard", roles: ["*"] },
+    { href: "/feed", icon: Sparkles, label: "AI Feed", roles: ["fleet_owner", "owner_operator", "dispatcher"] },
+    { href: "/insights", icon: BarChart3, label: "Insights", roles: ["*"] },
+    { href: "/weight-calculator", icon: Calculator, label: "Calculator", roles: ["*"] },
+    { href: "/fleet", icon: Truck, label: "Fleet", roles: ["fleet_owner", "owner_operator"] },
+  ];
+
+  return allItems.filter(item => 
+    item.roles.includes("*") || item.roles.includes(role)
+  );
+};
 
 const secondaryNavItems = [
   { href: "/pricing", icon: CreditCard, label: "Upgrade" },
@@ -50,11 +60,14 @@ export function AppSidebar({ user }) {
   const location = useLocation();
   const { state } = useSidebar();
   const isCollapsed = state === "collapsed";
+  const { role, isLoading: roleLoading } = useUserRole();
 
   const isActive = (href) => {
     if (href === "/") return location.pathname === "/";
     return location.pathname.startsWith(href);
   };
+
+  const primaryNavItems = getPrimaryNavItems(role || "owner_operator");
 
   return (
     <Sidebar collapsible="icon" className="border-r border-slate-100 bg-white">
@@ -159,21 +172,23 @@ export function AppSidebar({ user }) {
           <SidebarMenuItem>
             <SidebarMenuButton
               asChild
-              tooltip={user?.name || "Profile"}
+              tooltip={displayName || "Profile"}
               className="h-14 rounded-xl hover:bg-slate-100 px-3"
             >
               <a href="/account/profile" className="flex items-center gap-3">
                 <Avatar className="h-9 w-9 ring-2 ring-[#2563EB]/20">
                   <AvatarFallback className="bg-[#2563EB] text-white text-sm font-semibold">
-                    {user?.name?.charAt(0) || "D"}
+                    {displayName?.charAt(0)?.toUpperCase() || "U"}
                   </AvatarFallback>
                 </Avatar>
                 {!isCollapsed && (
                   <div className="flex flex-col items-start">
                     <span className="text-sm font-semibold text-slate-900 truncate max-w-[140px]">
-                      {user?.name || "Demo Driver"}
+                      {displayName}
                     </span>
-                    <span className="text-xs text-slate-500">Driver</span>
+                    <span className="text-xs text-slate-500">
+                      {roleLoading ? "Loading..." : getRoleDisplayName(role || "owner_operator")}
+                    </span>
                   </div>
                 )}
               </a>

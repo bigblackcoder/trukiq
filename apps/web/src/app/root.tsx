@@ -29,6 +29,8 @@ import { NotificationProvider } from '@/contexts/NotificationContext';
 // @ts-ignore
 import { PublicConfigProvider } from '@/contexts/PublicConfigContext';
 // @ts-ignore
+import { SubscriptionProvider } from '@/contexts/SubscriptionContext';
+// @ts-ignore
 import { SessionProvider } from '@auth/create/react';
 import { useNavigate } from 'react-router';
 import { serializeError } from 'serialize-error';
@@ -394,7 +396,6 @@ export function Layout({ children }: { children: ReactNode }) {
         <Toaster position="bottom-right" />
         <ScrollRestoration />
         <Scripts />
-        <script src="https://kit.fontawesome.com/2c15cc0cc7.js" crossOrigin="anonymous" async />
       </body>
     </html>
   );
@@ -418,7 +419,9 @@ function ClientProviders({ children }: { children: ReactNode }) {
     <PublicConfigProvider>
       <ThemeProvider>
         <NotificationProvider>
-          {children}
+          <SubscriptionProvider>
+            {children}
+          </SubscriptionProvider>
         </NotificationProvider>
       </ThemeProvider>
     </PublicConfigProvider>

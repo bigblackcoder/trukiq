@@ -3,6 +3,7 @@
   "private": true,
   "workspaces": ["apps/*"],
   "scripts": {
+    "dev": "cd apps/web && npm run dev",
     "build": "cd apps/web && npm install --legacy-peer-deps && npm run build"
   }
 }

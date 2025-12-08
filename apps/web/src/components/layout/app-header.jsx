@@ -3,7 +3,6 @@
 import { useState } from "react";
 import {
   Bell,
-  Search,
   Sun,
   Moon,
   X,
@@ -15,7 +14,6 @@ import {
 } from "lucide-react";
 import { SidebarTrigger } from "@/components/ui/sidebar";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import {
@@ -36,6 +34,7 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 import { cn } from "@/lib/utils";
 import { useTheme } from "@/contexts/ThemeContext";
 import { useNotifications } from "@/contexts/NotificationContext";
+import { GlobalSearch } from "@/components/Search/GlobalSearch";
 
 // Notification icon by type
 const notificationIcons = {
@@ -109,19 +108,17 @@ export function AppHeader({
         )}
       </div>
 
-      {/* Search (Desktop only) */}
-      <div className="hidden lg:flex flex-1 max-w-md">
-        <div className="relative w-full">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" strokeWidth={1.8} />
-          <Input
-            type="search"
-            placeholder="Search trucks, loads, insights..."
-            className="pl-9 h-10 bg-slate-50 dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white placeholder:text-slate-400 rounded-xl focus:bg-white dark:focus:bg-slate-800 focus:border-[#3B82F6] focus:ring-2 focus:ring-[#3B82F6]/20"
-          />
-        </div>
+      {/* Search Bar (Desktop) */}
+      <div className="hidden lg:flex flex-1 max-w-md mx-4">
+        <GlobalSearch className="w-full" />
       </div>
 
-      {/* Spacer */}
+      {/* Search Bar (Mobile) */}
+      <div className="flex lg:hidden flex-1 max-w-xs mx-2">
+        <GlobalSearch className="w-full" />
+      </div>
+
+      {/* Spacer for mobile when no search */}
       <div className="flex-1 lg:hidden" />
 
       {/* Right side actions */}

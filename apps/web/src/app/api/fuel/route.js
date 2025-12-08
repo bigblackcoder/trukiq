@@ -227,22 +227,79 @@ export async function GET(request) {
       );
     }
 
-    // Get latest telemetry data for fuel calculations
-    const latestTelemetry = await sql`
-      SELECT * FROM telemetry_logs 
-      WHERE truck_id = ${truck_id}
-      ORDER BY timestamp DESC 
-      LIMIT 1
-    `;
+    // Try to get real telemetry data from ELD integration first
+    let latestTelemetry = null;
+    let dataSource = "simulated";
 
-    if (latestTelemetry.length === 0) {
-      return Response.json(
-        { error: "No telemetry data found for truck" },
-        { status: 404 },
-      );
+    try {
+      // Check if truck has a mapped ELD vehicle
+      const eldVehicle = await sql`
+        SELECT ev.id, ev.truck_profile_id
+        FROM eld_vehicles ev
+        WHERE ev.truck_profile_id = ${truck_id}::uuid
+          AND ev.is_mapped = true
+        LIMIT 1
+      `;
+
+      if (eldVehicle.length > 0) {
+        // Get latest telemetry from ELD integration
+        const eldTelemetry = await sql`
+          SELECT 
+            etl.recorded_at as timestamp,
+            etl.fuel_percent as current_fuel_level,
+            etl.odometer_miles,
+            etl.speed_mph as speed,
+            etl.latitude as location_lat,
+            etl.longitude as location_lng
+          FROM eld_telemetry_logs etl
+          WHERE etl.eld_vehicle_id = ${eldVehicle[0].id}
+          ORDER BY etl.recorded_at DESC
+          LIMIT 1
+        `;
+
+        if (eldTelemetry.length > 0) {
+          latestTelemetry = {
+            ...eldTelemetry[0],
+            fuel_level: eldTelemetry[0].current_fuel_level,
+            fuel_efficiency: 7.0, // Default, could calculate from history
+          };
+          dataSource = "eld_integration";
+        }
+      }
+    } catch (error) {
+      console.warn("Error fetching real fuel data from ELD, trying fallback:", error.message);
     }
 
-    const fuelData = generateFuelManagement(latestTelemetry[0]);
+    // Fallback to old telemetry_logs table if no ELD data
+    if (!latestTelemetry) {
+      const oldTelemetry = await sql`
+        SELECT * FROM telemetry_logs 
+        WHERE truck_id = ${truck_id}::uuid
+        ORDER BY timestamp DESC 
+        LIMIT 1
+      `;
+
+      if (oldTelemetry.length > 0) {
+        latestTelemetry = oldTelemetry[0];
+        dataSource = "legacy_telemetry";
+      }
+    }
+
+    // If still no data, generate simulated
+    if (!latestTelemetry) {
+      latestTelemetry = {
+        fuel_level: 75,
+        fuel_efficiency: 7.0,
+        speed: 65,
+        location_lat: 34.0522,
+        location_lng: -118.2437,
+        odometer: 125432,
+      };
+      dataSource = "simulated";
+    }
+
+    const fuelData = generateFuelManagement(latestTelemetry);
+    fuelData.data_source = dataSource;
 
     return Response.json({
       truck_id,

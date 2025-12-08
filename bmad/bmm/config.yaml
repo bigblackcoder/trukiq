@@ -1,0 +1,29 @@
+# BMad Method Module (BMM) Configuration
+# This file contains BMM-specific settings used by BMad Method workflows and agents
+
+# Project Information
+project_name: "trukiq"
+bmad_folder: "bmad"
+
+# User Settings
+user_name: "Jack"
+communication_language: "English"
+
+# Output Configuration
+output_folder: "bmad/docs/project"
+sprint_artifacts: "bmad/docs/project"
+
+# Document Settings
+document_output_language: "English"
+
+# User Skill Level (beginner/intermediate/advanced)
+user_skill_level: "intermediate"
+
+# Installation Settings
+install_user_docs: true
+kb_install: true
+
+# TEA (Test Architect) Module Settings (optional)
+# tea_use_mcp_enhancements: true
+# tea_use_playwright_utils: true
+

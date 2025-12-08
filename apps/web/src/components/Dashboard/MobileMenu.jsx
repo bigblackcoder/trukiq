@@ -14,9 +14,14 @@ import {
   Moon,
   ChevronRight,
 } from "lucide-react";
+import { useUserProfile } from "@/hooks/useUserProfile";
 
 export function MobileMenu({ mobileMenuOpen, setMobileMenuOpen, user }) {
   const [isDarkMode, setIsDarkMode] = useState(false);
+  const { profile: userProfile } = useUserProfile();
+  
+  // Get display name: prefer profile name, then session user name, then email prefix, then fallback
+  const displayName = userProfile?.name || user?.name || user?.email?.split('@')[0] || "User";
 
   if (!mobileMenuOpen) return null;
 
@@ -69,11 +74,11 @@ export function MobileMenu({ mobileMenuOpen, setMobileMenuOpen, user }) {
             className="flex items-center gap-3 p-3 bg-gray-50 rounded-xl hover:bg-gray-100 transition-colors"
           >
             <div className="w-12 h-12 rounded-full bg-blue-600 flex items-center justify-center text-white text-lg font-semibold">
-              {user?.name?.charAt(0) || "D"}
+              {displayName?.charAt(0)?.toUpperCase() || "U"}
             </div>
             <div className="flex-1 min-w-0">
               <p className="font-medium text-slate-800 truncate">
-                {user?.name || "Demo Driver"}
+                {displayName}
               </p>
               <p className="text-sm text-slate-500">Driver</p>
             </div>

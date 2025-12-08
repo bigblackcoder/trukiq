@@ -33,6 +33,8 @@ import {
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Separator } from "@/components/ui/separator";
 import { Badge } from "@/components/ui/badge";
+import { useUserRole } from "@/hooks/useUserRole";
+import { getRoleFeatures, getRoleDescription } from "@/utils/permissions";
 
 const ROLES = [
   { value: "owner_operator", label: "Owner Operator" },
@@ -43,6 +45,7 @@ const ROLES = [
 
 export default function ProfilePage() {
   const { data: session, status } = useSession();
+  const { role: currentRole, updateRole, isLoading: roleLoading } = useUserRole();
   const [isLoading, setIsLoading] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
 
@@ -55,14 +58,48 @@ export default function ProfilePage() {
     company: "",
   });
 
-  // Initialize form with session data
+  // Initialize form with session and profile data
   useEffect(() => {
+    const fetchProfile = async () => {
+      if (!session?.user?.id) return;
+
+      try {
+        const response = await fetch("/api/user/profile");
+        const data = await response.json();
+
+        if (data.success) {
+          // Use profile name, fallback to company_name, then email prefix, then session name
+          const displayName = data.data.name || data.data.company_name || session.user.email?.split('@')[0] || session.user.name || "User";
+          setFormData((prev) => ({
+            ...prev,
+            name: displayName,
+            email: data.data.email || session.user.email || "",
+            role: data.data.role || "owner_operator",
+            company: data.data.company_name || "",
+          }));
+        } else {
+          // Fallback to session data
+          const displayName = session.user.name || session.user.email?.split('@')[0] || "User";
+          setFormData((prev) => ({
+            ...prev,
+            name: displayName,
+            email: session.user.email || "",
+          }));
+        }
+      } catch (error) {
+        console.error("Failed to fetch profile:", error);
+        // Fallback to session data
+        const displayName = session.user.name || session.user.email?.split('@')[0] || "User";
+        setFormData((prev) => ({
+          ...prev,
+          name: displayName,
+          email: session.user.email || "",
+        }));
+      }
+    };
+
     if (session?.user) {
-      setFormData((prev) => ({
-        ...prev,
-        name: session.user.name || "Demo Driver",
-        email: session.user.email || "",
-      }));
+      fetchProfile();
     }
   }, [session]);
 
@@ -73,10 +110,34 @@ export default function ProfilePage() {
   const handleSave = async () => {
     setIsSaving(true);
     try {
-      // Simulate API call - in production, this would save to the database
-      await new Promise((resolve) => setTimeout(resolve, 1000));
-      toast.success("Profile updated successfully");
+      // Update role if changed
+      if (formData.role !== currentRole) {
+        const roleResult = await updateRole(formData.role);
+        if (!roleResult.success) {
+          toast.error(roleResult.error || "Failed to update role");
+          setIsSaving(false);
+          return;
+        }
+      }
+
+      // Update other profile fields
+      const response = await fetch("/api/user/profile", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          company_name: formData.company,
+          fleet_size: formData.company ? 1 : null,
+        }),
+      });
+
+      const data = await response.json();
+      if (data.success) {
+        toast.success("Profile updated successfully");
+      } else {
+        toast.error(data.error?.message || "Failed to update profile");
+      }
     } catch (error) {
+      console.error("Profile update error:", error);
       toast.error("Failed to update profile");
     } finally {
       setIsSaving(false);
@@ -259,12 +320,15 @@ export default function ProfilePage() {
 
             <div>
               <h4 className="font-medium mb-3">Current Permissions</h4>
+              <p className="text-sm text-muted-foreground mb-3">
+                {getRoleDescription(formData.role)}
+              </p>
               <div className="flex flex-wrap gap-2">
-                <Badge variant="secondary">View Dashboard</Badge>
-                <Badge variant="secondary">Manage Fleet</Badge>
-                <Badge variant="secondary">Load Analysis</Badge>
-                <Badge variant="secondary">Trip Planning</Badge>
-                <Badge variant="secondary">View Insights</Badge>
+                {getRoleFeatures(formData.role).map((feature) => (
+                  <Badge key={feature} variant="secondary">
+                    {feature}
+                  </Badge>
+                ))}
               </div>
             </div>
           </CardContent>

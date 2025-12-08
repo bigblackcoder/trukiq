@@ -310,33 +310,124 @@ export async function GET(request, { params }) {
       actualTruckId = truckId;
     }
 
-    // Generate enhanced telemetry data with grade intelligence
-    const telemetryData = generateSimulatedTelemetry(actualTruckId || "simulated");
+    // Try to fetch real telemetry data from ELD integration first
+    let telemetryData = null;
+    let dataSource = "simulated";
 
-    // Store the telemetry data in the database (if table exists and we have a valid truck ID)
     if (actualTruckId) {
       try {
-        await sql`
-          INSERT INTO telemetry_logs (
-            truck_id, location_lat, location_lng, speed, fuel_level, 
-            engine_rpm, brake_temp, total_weight, grade_percentage, fuel_efficiency
-          ) VALUES (
-            ${actualTruckId}::uuid, ${telemetryData.location_lat}, ${telemetryData.location_lng},
-            ${telemetryData.speed}, ${telemetryData.fuel_level}, ${telemetryData.engine_rpm},
-            ${telemetryData.brake_temp}, ${telemetryData.total_weight}, 
-            ${telemetryData.grade_percentage}, ${telemetryData.fuel_efficiency}
-          )
+        // Check if truck has a mapped ELD vehicle
+        const eldVehicle = await sql`
+          SELECT ev.id, ev.truck_profile_id, ev.provider_vehicle_id, ev.eld_connection_id
+          FROM eld_vehicles ev
+          WHERE ev.truck_profile_id = ${actualTruckId}::uuid
+            AND ev.is_mapped = true
+          LIMIT 1
         `;
-      } catch (dbError) {
-        // Table might not exist yet - that's okay, we'll still return the data
-        console.warn("Could not save telemetry to database (table may not exist):", dbError.message);
+
+        if (eldVehicle.length > 0) {
+          // Get latest telemetry from ELD integration
+          const latestTelemetry = await sql`
+            SELECT 
+              etl.recorded_at,
+              etl.latitude,
+              etl.longitude,
+              etl.speed_mph,
+              etl.odometer_miles,
+              etl.fuel_percent,
+              etl.engine_state,
+              etl.raw_data
+            FROM eld_telemetry_logs etl
+            WHERE etl.eld_vehicle_id = ${eldVehicle[0].id}
+            ORDER BY etl.recorded_at DESC
+            LIMIT 1
+          `;
+
+          if (latestTelemetry.length > 0) {
+            const realData = latestTelemetry[0];
+            const rawData = realData.raw_data ? JSON.parse(realData.raw_data) : {};
+
+            // Transform ELD data to match expected format
+            // Use real data where available, estimate missing fields
+            telemetryData = {
+              speed: realData.speed_mph || 0,
+              fuel_level: realData.fuel_percent || 0,
+              location_lat: realData.latitude || 0,
+              location_lng: realData.longitude || 0,
+              odometer: realData.odometer_miles || 0,
+              engine_state: realData.engine_state || "off",
+              // Estimate fields not available from ELD
+              engine_rpm: rawData.engineStates?.[0]?.rpm || 1500 + Math.random() * 300,
+              brake_temp: 175 + Math.random() * 30, // Not available from basic ELD
+              total_weight: 75000 + Math.random() * 5000, // Not available from basic ELD
+              grade_percentage: Math.random() * 6 - 3, // Not available from basic ELD
+              fuel_efficiency: 6.5 + Math.random() * 1.5, // Calculate from history if available
+              air_pressure_primary: 110 + Math.random() * 10,
+              air_pressure_secondary: 108 + Math.random() * 10,
+              engine_temp: rawData.engineStates?.[0]?.engineTemp || 185 + Math.random() * 15,
+              oil_pressure: 45 + Math.random() * 10,
+              timestamp: realData.recorded_at,
+            };
+
+            dataSource = "eld_integration";
+          }
+        }
+      } catch (error) {
+        console.warn("Error fetching real telemetry data, falling back to simulated:", error.message);
       }
     }
 
-    return Response.json({
-      timestamp: new Date().toISOString(),
-      truck_id: actualTruckId || "simulated",
+    // If no real data found, generate simulated data
+    if (!telemetryData) {
+      telemetryData = generateSimulatedTelemetry(actualTruckId || "simulated");
+    }
+
+    // Add grade intelligence and alerts (these are computed, not from ELD)
+    const upcomingGrades = generateUpcomingGrades();
+    const brakeTemperaturePredictions = predictBrakeTemperature(
+      telemetryData.brake_temp,
+      telemetryData.total_weight,
+      upcomingGrades,
+      telemetryData.speed,
+    );
+    const fuelEfficiencyImpacts = calculateFuelEfficiencyImpact(
+      telemetryData.fuel_efficiency,
+      telemetryData.total_weight,
+      upcomingGrades,
+    );
+    const alerts = generateSmartAlerts(
+      telemetryData,
+      upcomingGrades,
+      brakeTemperaturePredictions,
+    );
+
+    // Combine real/simulated data with computed intelligence
+    const enhancedTelemetry = {
       ...telemetryData,
+      alerts,
+      grade_intelligence: {
+        upcoming_grades: upcomingGrades,
+        brake_temperature_predictions: brakeTemperaturePredictions,
+        fuel_efficiency_impacts: fuelEfficiencyImpacts,
+        next_significant_grade: upcomingGrades.find(
+          (g) => Math.abs(g.grade_percentage) >= 3,
+        ),
+        max_predicted_brake_temp: Math.max(
+          ...brakeTemperaturePredictions.map((p) => p.predicted_brake_temp),
+        ),
+        average_predicted_efficiency:
+          fuelEfficiencyImpacts.reduce(
+            (sum, impact) => sum + impact.predicted_mpg,
+            0,
+          ) / fuelEfficiencyImpacts.length,
+      },
+      data_source: dataSource,
+    };
+
+    return Response.json({
+      timestamp: telemetryData.timestamp || new Date().toISOString(),
+      truck_id: actualTruckId || "simulated",
+      ...enhancedTelemetry,
     });
   } catch (error) {
     console.error("Error fetching telemetry:", error);

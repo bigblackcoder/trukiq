@@ -2,9 +2,12 @@
  * useUsageLimit Hook
  * Tracks and manages freemium usage limits for AI analyses
  * Free tier: 3 analyses per month
+ * 
+ * Now uses subscription context instead of hardcoded plan parameter
  */
 
 import { useState, useEffect, useCallback } from "react";
+import { useSubscription } from "@/contexts/SubscriptionContext";
 
 const STORAGE_KEY = "trukiq_usage";
 const FREE_TIER_LIMIT = 3;
@@ -43,7 +46,8 @@ const saveUsage = (data) => {
   localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
 };
 
-export function useUsageLimit(userPlan = "free") {
+export function useUsageLimit() {
+  const { plan: userPlan, isLoading: planLoading } = useSubscription();
   const [usage, setUsage] = useState({ month: getCurrentMonthKey(), count: 0 });
   const [isLoaded, setIsLoaded] = useState(false);
 
@@ -95,7 +99,7 @@ export function useUsageLimit(userPlan = "free") {
     limit: isPro ? "Unlimited" : FREE_TIER_LIMIT,
     remaining: isPro ? "Unlimited" : remaining,
     hasReachedLimit,
-    isLoaded,
+    isLoaded: isLoaded && !planLoading, // Wait for both usage and plan to load
 
     // User plan
     isPro,

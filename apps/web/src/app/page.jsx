@@ -14,6 +14,9 @@ import {
 import { DashboardGrid } from "@/components/Dashboard/DashboardGrid";
 import { AppShell } from "@/components/layout";
 import { Button } from "@/components/ui/button";
+import { DashboardCustomizationDialog } from "@/components/Dashboard/DashboardCustomizationDialog";
+import { Settings2 } from "lucide-react";
+import { useState } from "react";
 
 export default function TruckDashboard() {
   const { data: user, loading: userLoading } = useUser();
@@ -21,6 +24,7 @@ export default function TruckDashboard() {
   const telemetryData = useTelemetry(selectedTruck);
   const fuelData = useFuelData(selectedTruck);
   const { activeDropdown, handleDropdownClick } = useDropdown();
+  const [showCustomization, setShowCustomization] = useState(false);
 
   // Show loading state while checking authentication
   if (userLoading) {
@@ -50,6 +54,17 @@ export default function TruckDashboard() {
       criticalAlerts={criticalAlerts}
       highAlerts={highAlerts}
       title="Dashboard"
+      headerActions={
+        <Button
+          variant="outline"
+          size="sm"
+          onClick={() => setShowCustomization(true)}
+          className="gap-2"
+        >
+          <Settings2 className="w-4 h-4" />
+          Customize
+        </Button>
+      }
     >
       <CriticalAlertBanner alerts={criticalAlerts} />
       <HighPriorityAlertBanner alerts={highAlerts} />
@@ -65,6 +80,11 @@ export default function TruckDashboard() {
           handleDropdownClick={handleDropdownClick}
         />
       )}
+
+      <DashboardCustomizationDialog
+        open={showCustomization}
+        onOpenChange={setShowCustomization}
+      />
     </AppShell>
   );
 }

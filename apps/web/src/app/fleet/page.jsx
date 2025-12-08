@@ -14,8 +14,11 @@ import {
   MapPin,
   Fuel,
   Gauge,
+  AlertCircle,
 } from "lucide-react";
 import { AppShell } from "@/components/layout";
+import { useUserRole } from "@/hooks/useUserRole";
+import { canManageTrucks } from "@/utils/permissions";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -66,6 +69,7 @@ const DEMO_TRUCKS = [
 ];
 
 export default function FleetManagement() {
+  const { role, isLoading: roleLoading } = useUserRole();
   const [trucks, setTrucks] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -73,6 +77,9 @@ export default function FleetManagement() {
   const [editingTruck, setEditingTruck] = useState(null);
   const [selectedTruck, setSelectedTruck] = useState(null);
   const [searchQuery, setSearchQuery] = useState("");
+
+  // Check if user can manage trucks
+  const canManage = canManageTrucks(role || "owner_operator");
 
   useEffect(() => {
     fetchTrucks();
@@ -119,14 +126,38 @@ export default function FleetManagement() {
   const activeTrucks = trucks.filter((t) => t.is_active).length;
   const inactiveTrucks = trucks.filter((t) => !t.is_active).length;
 
+  // Show access denied if user can't manage trucks
+  if (!roleLoading && !canManage) {
+    return (
+      <AppShell title="Fleet Management">
+        <div className="flex items-center justify-center min-h-[60vh]">
+          <Card className="max-w-md">
+            <CardContent className="p-8 text-center">
+              <AlertCircle className="w-16 h-16 text-muted-foreground mx-auto mb-4" />
+              <h2 className="text-2xl font-bold mb-2">Access Restricted</h2>
+              <p className="text-muted-foreground mb-4">
+                Fleet management is only available for Owner Operators and Fleet Owners.
+              </p>
+              <p className="text-sm text-muted-foreground">
+                Update your role in <a href="/account/profile" className="text-primary hover:underline">Profile Settings</a> to access this feature.
+              </p>
+            </CardContent>
+          </Card>
+        </div>
+      </AppShell>
+    );
+  }
+
   return (
     <AppShell
       title="Fleet Management"
       headerActions={
-        <Button onClick={() => setShowAddForm(true)} size="sm">
-          <Plus className="w-4 h-4 mr-2" />
-          Add Truck
-        </Button>
+        canManage && (
+          <Button onClick={() => setShowAddForm(true)} size="sm">
+            <Plus className="w-4 h-4 mr-2" />
+            Add Truck
+          </Button>
+        )
       }
     >
       {/* Error Message */}
