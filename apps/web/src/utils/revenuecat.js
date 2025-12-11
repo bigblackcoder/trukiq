@@ -15,7 +15,13 @@ export async function initializeRevenueCat() {
   }
 
   try {
-    const { Purchases, LOG_LEVEL } = await import("@revenuecat/purchases-js");
+    const revenueCatModule = await import("@revenuecat/purchases-js");
+    const Purchases = revenueCatModule.Purchases || revenueCatModule.default?.Purchases || revenueCatModule.default;
+    
+    if (!Purchases) {
+      console.error("Failed to load RevenueCat Purchases module");
+      return null;
+    }
     
     const apiKey = import.meta.env.NEXT_PUBLIC_REVENUECAT_API_KEY || process.env.NEXT_PUBLIC_REVENUECAT_API_KEY;
     
@@ -25,8 +31,22 @@ export async function initializeRevenueCat() {
     }
 
     // Set log level for debugging (VERBOSE in development, ERROR in production)
-    const logLevel = import.meta.env.DEV ? LOG_LEVEL.VERBOSE : LOG_LEVEL.ERROR;
-    Purchases.setLogLevel(logLevel);
+    // LOG_LEVEL might not be exported, so we'll use string values or skip if not available
+    if (Purchases.setLogLevel) {
+      try {
+        const LOG_LEVEL = revenueCatModule.LOG_LEVEL;
+        if (LOG_LEVEL) {
+          const logLevel = import.meta.env.DEV ? LOG_LEVEL.VERBOSE : LOG_LEVEL.ERROR;
+          Purchases.setLogLevel(logLevel);
+        } else {
+          // Fallback: use string values if LOG_LEVEL constants aren't available
+          Purchases.setLogLevel(import.meta.env.DEV ? "VERBOSE" : "ERROR");
+        }
+      } catch (logError) {
+        // If setLogLevel fails, continue without it
+        console.warn("Could not set RevenueCat log level:", logError);
+      }
+    }
 
     // Configure RevenueCat with API key
     // For web, we configure with just the API key, then identify users later
