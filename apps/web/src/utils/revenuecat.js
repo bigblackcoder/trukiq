@@ -17,7 +17,7 @@ export async function initializeRevenueCat() {
   try {
     const { Purchases, LOG_LEVEL } = await import("@revenuecat/purchases-js");
     
-    const apiKey = import.meta.env.VITE_REVENUECAT_PUBLIC_API_KEY || process.env.VITE_REVENUECAT_PUBLIC_API_KEY;
+    const apiKey = import.meta.env.NEXT_PUBLIC_REVENUECAT_API_KEY || process.env.NEXT_PUBLIC_REVENUECAT_API_KEY;
     
     if (!apiKey) {
       console.warn("RevenueCat API key not found. Subscriptions will not work.");
