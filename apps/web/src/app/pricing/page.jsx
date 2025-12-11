@@ -14,6 +14,11 @@ import {
   purchasePackage,
   hasActiveSubscription 
 } from "@/utils/revenuecat";
+import { 
+  createCheckoutSession, 
+  getSubscriptionPlan,
+  STRIPE_PRICE_IDS 
+} from "@/utils/stripe-subscriptions";
 
 const PLANS = [
   {
@@ -84,43 +89,64 @@ export default function PricingPage() {
   const [offerings, setOfferings] = useState(null);
   const [hasPro, setHasPro] = useState(false);
   const [loading, setLoading] = useState(true);
+  const [useStripeFallback, setUseStripeFallback] = useState(false);
 
   useEffect(() => {
-    async function setupRevenueCat() {
+    async function setupSubscriptions() {
       try {
-        await initializeRevenueCat();
+        // Try RevenueCat first
+        const revenueCatInstance = await initializeRevenueCat();
         
-        if (session?.user?.id) {
-          await identifyUser(session.user.id);
-          const hasActive = await hasActiveSubscription("pro");
-          setHasPro(hasActive);
-          
-          // Load offerings
-          const offeringsData = await getOfferings();
-          if (offeringsData?.current) {
-            setOfferings(offeringsData.current);
+        if (revenueCatInstance && session?.user?.id) {
+          const identified = await identifyUser(session.user.id);
+          if (identified) {
+            const hasActive = await hasActiveSubscription("pro");
+            setHasPro(hasActive);
             
-            // Debug: Log available packages to help verify RevenueCat setup
-            console.log("📦 RevenueCat Offerings:", offeringsData.current);
-            console.log("📦 Available Packages:", offeringsData.current.availablePackages?.map(pkg => ({
-              identifier: pkg.identifier,
-              packageType: pkg.packageType,
-              productId: pkg.storeProduct?.identifier,
-              title: pkg.storeProduct?.title,
-              price: pkg.storeProduct?.priceString
-            })));
+            // Load offerings
+            const offeringsData = await getOfferings();
+            if (offeringsData?.current) {
+              setOfferings(offeringsData.current);
+              
+              // Debug: Log available packages to help verify RevenueCat setup
+              console.log("📦 RevenueCat Offerings:", offeringsData.current);
+              console.log("📦 Available Packages:", offeringsData.current.availablePackages?.map(pkg => ({
+                identifier: pkg.identifier,
+                packageType: pkg.packageType,
+                productId: pkg.storeProduct?.identifier,
+                title: pkg.storeProduct?.title,
+                price: pkg.storeProduct?.priceString
+              })));
+            } else {
+              console.warn("⚠️ No RevenueCat offerings found. Falling back to Stripe.");
+              setUseStripeFallback(true);
+            }
           } else {
-            console.warn("⚠️ No RevenueCat offerings found. Make sure offerings are configured in RevenueCat dashboard.");
+            console.warn("⚠️ Failed to identify user with RevenueCat. Falling back to Stripe.");
+            setUseStripeFallback(true);
+          }
+        } else {
+          console.warn("⚠️ RevenueCat not available. Using Stripe fallback.");
+          setUseStripeFallback(true);
+        }
+
+        // Always check subscription plan from database (updated via Stripe webhooks)
+        if (session?.user?.id) {
+          const { plan } = await getSubscriptionPlan();
+          if (plan === "pro" || plan === "fleet") {
+            setHasPro(true);
           }
         }
       } catch (error) {
-        console.error("Failed to setup RevenueCat:", error);
+        console.error("Failed to setup subscriptions:", error);
+        console.warn("⚠️ Falling back to Stripe checkout.");
+        setUseStripeFallback(true);
       } finally {
         setLoading(false);
       }
     }
 
-    setupRevenueCat();
+    setupSubscriptions();
   }, [session]);
 
   const handleSubscribe = async (plan) => {
@@ -138,11 +164,48 @@ export default function PricingPage() {
     setLoadingPlan(plan.id);
 
     try {
+      // If RevenueCat is not available or failed, use Stripe directly
+      if (useStripeFallback || !offerings) {
+        console.log("💳 Using Stripe checkout (RevenueCat fallback)");
+        const priceId = STRIPE_PRICE_IDS[plan.id];
+        
+        if (!priceId) {
+          throw new Error(`Price ID not found for plan: ${plan.id}`);
+        }
+
+        const result = await createCheckoutSession(
+          priceId,
+          session.user.id,
+          session.user.email
+        );
+
+        if (result.success && result.url) {
+          // Redirect to Stripe Checkout
+          window.location.href = result.url;
+        } else {
+          throw new Error(result.error || "Failed to create checkout session");
+        }
+        return;
+      }
+
+      // Try RevenueCat first
       // Find the package in offerings
       if (!offerings) {
         const offeringsData = await getOfferings();
         if (!offeringsData?.current) {
-          throw new Error("No subscription plans available");
+          // Fallback to Stripe
+          const priceId = STRIPE_PRICE_IDS[plan.id];
+          if (priceId) {
+            const result = await createCheckoutSession(
+              priceId,
+              session.user.id,
+              session.user.email
+            );
+            if (result.success && result.url) {
+              window.location.href = result.url;
+            }
+          }
+          return;
         }
         setOfferings(offeringsData.current);
       }
@@ -174,21 +237,22 @@ export default function PricingPage() {
       });
 
       if (!packageToPurchase) {
-        // Fallback: try to find any monthly package
-        const monthlyPackage = offerings?.availablePackages?.find(
-          (pkg) => pkg.packageType === "MONTHLY"
-        );
-        
-        if (!monthlyPackage) {
-          throw new Error("Subscription plan not found. Please contact support.");
-        }
-
-        const result = await purchasePackage(monthlyPackage);
-        if (result.success) {
-          alert("Subscription successful! Welcome to Pro.");
-          window.location.reload();
+        // Fallback to Stripe if package not found
+        console.log("💳 Package not found in RevenueCat, using Stripe fallback");
+        const priceId = STRIPE_PRICE_IDS[plan.id];
+        if (priceId) {
+          const result = await createCheckoutSession(
+            priceId,
+            session.user.id,
+            session.user.email
+          );
+          if (result.success && result.url) {
+            window.location.href = result.url;
+          } else {
+            throw new Error(result.error || "Failed to create checkout session");
+          }
         } else {
-          throw new Error(result.error || "Purchase failed");
+          throw new Error("Subscription plan not found. Please contact support.");
         }
       } else {
         const result = await purchasePackage(packageToPurchase);
@@ -197,7 +261,23 @@ export default function PricingPage() {
           setHasPro(true);
           window.location.reload();
         } else {
-          throw new Error(result.error || "Purchase failed");
+          // If RevenueCat purchase fails, try Stripe
+          console.log("💳 RevenueCat purchase failed, trying Stripe fallback");
+          const priceId = STRIPE_PRICE_IDS[plan.id];
+          if (priceId) {
+            const stripeResult = await createCheckoutSession(
+              priceId,
+              session.user.id,
+              session.user.email
+            );
+            if (stripeResult.success && stripeResult.url) {
+              window.location.href = stripeResult.url;
+            } else {
+              throw new Error(stripeResult.error || "Purchase failed");
+            }
+          } else {
+            throw new Error(result.error || "Purchase failed");
+          }
         }
       }
     } catch (error) {

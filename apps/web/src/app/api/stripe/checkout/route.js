@@ -1,7 +1,11 @@
-// Price IDs for each plan (create these in Stripe Dashboard)
+// Price IDs for each plan (from Stripe Dashboard)
+// These match the products created for RevenueCat integration
 const PRICE_IDS = {
-  price_pro_monthly: process.env.STRIPE_PRO_PRICE_ID || "price_pro_monthly",
-  price_fleet_monthly: process.env.STRIPE_FLEET_PRICE_ID || "price_fleet_monthly",
+  pro: process.env.STRIPE_PRO_PRICE_ID || "price_1ScgJ2PHSQunmUpnMO8E6baS",
+  fleet: process.env.STRIPE_FLEET_PRICE_ID || "price_1ScgJWPHSQunmUpnJ1UYlwMV",
+  // Legacy keys for backward compatibility
+  price_pro_monthly: process.env.STRIPE_PRO_PRICE_ID || "price_1ScgJ2PHSQunmUpnMO8E6baS",
+  price_fleet_monthly: process.env.STRIPE_FLEET_PRICE_ID || "price_1ScgJWPHSQunmUpnJ1UYlwMV",
 };
 
 // Lazy-load Stripe to avoid SSR issues with crypto-browserify
@@ -18,8 +22,18 @@ async function getStripe() {
 
 export async function POST(request) {
   try {
+    const { auth } = await import("@/auth");
+    const session = await auth();
+
+    if (!session?.user?.id) {
+      return Response.json(
+        { error: "Authentication required" },
+        { status: 401 }
+      );
+    }
+
     const body = await request.json();
-    const { priceId, email } = body;
+    const { priceId, email, userId } = body;
 
     // Validate required fields
     if (!priceId) {
@@ -28,6 +42,10 @@ export async function POST(request) {
         { status: 400 }
       );
     }
+
+    // Use authenticated user's email if not provided
+    const userEmail = email || session.user.email;
+    const authUserId = userId || session.user.id;
 
     // Check if Stripe is configured
     if (!process.env.STRIPE_SECRET_KEY) {
@@ -58,7 +76,7 @@ export async function POST(request) {
                     "http://localhost:3001";
 
     // Create Stripe Checkout Session
-    const session = await stripe.checkout.sessions.create({
+    const checkoutSession = await stripe.checkout.sessions.create({
       mode: "subscription",
       payment_method_types: ["card"],
       line_items: [
@@ -67,21 +85,23 @@ export async function POST(request) {
           quantity: 1,
         },
       ],
-      customer_email: email || undefined,
+      customer_email: userEmail || undefined,
       success_url: `${baseUrl}/dashboard?success=true&session_id={CHECKOUT_SESSION_ID}`,
       cancel_url: `${baseUrl}/pricing?canceled=true`,
       subscription_data: {
         trial_period_days: 7, // 7-day free trial
         metadata: {
           source: "trukiq_web",
+          user_id: authUserId, // Link to our user ID
         },
       },
       metadata: {
         source: "trukiq_pricing_page",
+        user_id: authUserId, // Link to our user ID
       },
     });
 
-    return Response.json({ url: session.url });
+    return Response.json({ url: checkoutSession.url });
   } catch (error) {
     console.error("Stripe checkout error:", error);
 

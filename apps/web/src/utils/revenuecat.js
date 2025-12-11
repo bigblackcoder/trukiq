@@ -69,14 +69,29 @@ export function getPurchases() {
 
 /**
  * Identify user with RevenueCat
- * @param {string} userId - The user's ID from your auth system
+ * @param {string|number} userId - The user's ID from your auth system
  */
 export async function identifyUser(userId) {
   try {
     const purchases = await initializeRevenueCat();
     if (!purchases) return null;
 
-    await purchases.identify(userId);
+    // Ensure userId is always a string - RevenueCat requires this
+    if (!userId) {
+      console.warn("Cannot identify user: userId is missing");
+      return false;
+    }
+
+    const userIdString = String(userId);
+    
+    // RevenueCat blocks certain user IDs like 'null', 'undefined', etc.
+    if (userIdString === 'null' || userIdString === 'undefined' || userIdString.trim() === '') {
+      console.warn("Cannot identify user: invalid userId format");
+      return false;
+    }
+
+    await purchases.identify(userIdString);
+    console.log("✅ RevenueCat user identified:", userIdString);
     return true;
   } catch (error) {
     console.error("Failed to identify user with RevenueCat:", error);
