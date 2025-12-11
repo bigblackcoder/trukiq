@@ -27,8 +27,8 @@ COPY . .
 # Bust cache on source copy (changes to source will invalidate)
 RUN echo "CACHEBUST=$CACHEBUST BUILD_DATE=$(date +%Y%m%d_%H%M%S)" && ls -la /app/src/services/integrations/ 2>/dev/null | head -5 || echo "No integrations dir yet"
 
-# Write VITE_* and NEXT_PUBLIC_* env vars to .env.production for Vite's loadEnv() to pick up
-# Using Docker build secrets mounted at /run/secrets/
+# Build the application with environment variables from secrets
+# Vite needs VITE_* variables as actual environment variables during build
 RUN --mount=type=secret,id=NEXT_PUBLIC_GOOGLE_MAPS_API_KEY \
     --mount=type=secret,id=VITE_REVENUECAT_PUBLIC_API_KEY \
     GOOGLE_MAPS_KEY="$(cat /run/secrets/NEXT_PUBLIC_GOOGLE_MAPS_API_KEY 2>/dev/null || echo '')" && \
@@ -36,10 +36,10 @@ RUN --mount=type=secret,id=NEXT_PUBLIC_GOOGLE_MAPS_API_KEY \
     echo "NEXT_PUBLIC_GOOGLE_MAPS_API_KEY=${GOOGLE_MAPS_KEY}" > .env.production && \
     echo "VITE_REVENUECAT_PUBLIC_API_KEY=${REVENUECAT_KEY}" >> .env.production && \
     echo "Build env: NEXT_PUBLIC_GOOGLE_MAPS_API_KEY is $([ -n \"$GOOGLE_MAPS_KEY\" ] && echo 'SET' || echo 'NOT SET')" && \
-    echo "Build env: VITE_REVENUECAT_PUBLIC_API_KEY is $([ -n \"$REVENUECAT_KEY\" ] && echo 'SET' || echo 'NOT SET')"
-
-# Build the application
-RUN pnpm run build
+    echo "Build env: VITE_REVENUECAT_PUBLIC_API_KEY is $([ -n \"$REVENUECAT_KEY\" ] && echo 'SET' || echo 'NOT SET')" && \
+    NEXT_PUBLIC_GOOGLE_MAPS_API_KEY="${GOOGLE_MAPS_KEY}" \
+    VITE_REVENUECAT_PUBLIC_API_KEY="${REVENUECAT_KEY}" \
+    pnpm run build
 
 # Debug: List build output
 RUN ls -la build/ && ls -la build/server/
