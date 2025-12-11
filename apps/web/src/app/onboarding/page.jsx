@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import { useNavigate } from "react-router";
 import useUser from "@/utils/useUser";
 import {
   Check,
@@ -45,10 +46,12 @@ const STEPS = [
 ];
 
 function MainComponent() {
+  const navigate = useNavigate();
   const { data: user, loading: userLoading } = useUser();
   const [currentStep, setCurrentStep] = useState(1);
   const [loading, setLoading] = useState(false);
   const [success, setSuccess] = useState(false);
+  const [error, setError] = useState(null);
 
   // Form state
   const [formData, setFormData] = useState({
@@ -107,6 +110,7 @@ function MainComponent() {
 
   const handleSubmit = async () => {
     setLoading(true);
+    setError(null);
 
     try {
       // Submit onboarding data
@@ -142,18 +146,23 @@ function MainComponent() {
         }),
       });
 
+      const data = await response.json().catch(() => ({}));
+
       if (!response.ok) {
-        throw new Error("Failed to complete onboarding");
+        const errorMessage = data.error || data.details || `Failed to complete onboarding (${response.status})`;
+        throw new Error(errorMessage);
       }
 
       localStorage.removeItem("pendingCompanyName");
       setSuccess(true);
 
+      // Use React Router navigation for better UX
       setTimeout(() => {
-        window.location.href = "/";
+        navigate("/", { replace: true });
       }, 2000);
     } catch (error) {
       console.error("Onboarding error:", error);
+      setError(error.message || "Failed to complete onboarding. Please try again.");
       setLoading(false);
     }
   };
@@ -274,13 +283,22 @@ function MainComponent() {
             <Step4Routes formData={formData} updateFormData={updateFormData} />
           )}
 
+          {/* Error Message */}
+          {error && (
+            <div className="mt-6 p-4 bg-red-50 border border-red-200 rounded-xl">
+              <p className="text-sm text-red-800 font-medium">Error: {error}</p>
+              <p className="text-xs text-red-600 mt-1">Please check your connection and try again.</p>
+            </div>
+          )}
+
           {/* Navigation Buttons */}
           <div className="flex gap-3 mt-8">
             {currentStep > 1 && (
               <button
                 type="button"
                 onClick={prevStep}
-                className="flex-1 rounded-xl bg-slate-100 px-4 py-3.5 text-base font-medium text-slate-700 transition-all hover:bg-slate-200"
+                disabled={loading}
+                className="flex-1 rounded-xl bg-slate-100 px-4 py-3.5 text-base font-medium text-slate-700 transition-all hover:bg-slate-200 disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 <ChevronLeft className="w-5 h-5 inline mr-1" />
                 Back

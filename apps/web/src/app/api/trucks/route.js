@@ -1,5 +1,4 @@
 import sql from "@/app/api/utils/sql";
-import { auth } from "@/auth";
 
 // Helper to get user's team IDs
 async function getUserTeamIds(userId) {
@@ -30,7 +29,18 @@ async function getUserTeamIds(userId) {
 // Get all truck profiles (user's own + team trucks)
 export async function GET(request) {
   try {
-    const session = await auth();
+    const { auth } = await import("@/auth");
+    let session;
+    try {
+      session = await auth();
+    } catch (authError) {
+      console.error("Auth error:", authError);
+      return Response.json(
+        { error: "Authentication failed" },
+        { status: 401 },
+      );
+    }
+    
     if (!session || !session.user?.id) {
       return Response.json(
         { error: "Authentication required" },
@@ -98,7 +108,18 @@ export async function GET(request) {
 // Create new truck profile
 export async function POST(request) {
   try {
-    const session = await auth();
+    const { auth } = await import("@/auth");
+    let session;
+    try {
+      session = await auth();
+    } catch (authError) {
+      console.error("Auth error:", authError);
+      return Response.json(
+        { error: "Authentication failed" },
+        { status: 401 },
+      );
+    }
+    
     if (!session || !session.user?.id) {
       return Response.json(
         { error: "Authentication required" },

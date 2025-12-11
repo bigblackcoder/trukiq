@@ -1,5 +1,4 @@
 import sql from "@/app/api/utils/sql";
-import { auth } from "@/auth";
 
 // Generate upcoming grade profile for next 10 miles
 function generateUpcomingGrades() {
@@ -256,6 +255,7 @@ function generateSimulatedTelemetry(truckId) {
 // Get current telemetry for a truck
 export async function GET(request, { params }) {
   try {
+    const { auth } = await import("@/auth");
     const session = await auth();
     if (!session || !session.user?.id) {
       return Response.json(

@@ -1,5 +1,4 @@
 import sql from "@/app/api/utils/sql";
-import { auth } from "@/auth";
 
 // Generate fuel management data
 function generateFuelManagement(telemetryData) {
@@ -178,6 +177,7 @@ function calculateMonthlySavings(stations, efficiency) {
 // Get fuel management data for a truck
 export async function GET(request) {
   try {
+    const { auth } = await import("@/auth");
     const session = await auth();
     if (!session || !session.user?.id) {
       return Response.json(
