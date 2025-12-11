@@ -2,6 +2,5 @@
   "buildCommand": "pnpm run build",
   "outputDirectory": ".vercel/output",
   "installCommand": "pnpm install",
-  "framework": "react-router",
-  "rootDirectory": "apps/web"
+  "framework": "react-router"
 }
