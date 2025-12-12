@@ -4,6 +4,7 @@
  */
 
 import { useState, useEffect, useCallback } from "react";
+import { isDemoDataEnabled } from "@/utils/demoMode";
 
 export function useWeather(location = null) {
   const [weather, setWeather] = useState(null);
@@ -69,8 +70,12 @@ export function useWeather(location = null) {
     } else if (location?.city) {
       fetchWeatherByCity(location.city);
     } else {
-      // Default to Chicago for demo
-      fetchWeatherByCity("Chicago");
+      // Only default to Chicago in demo mode; otherwise do nothing until we have a real location
+      if (isDemoDataEnabled()) {
+        fetchWeatherByCity("Chicago");
+      } else {
+        setIsLoading(false);
+      }
     }
   }, [location?.lat, location?.lng, location?.city, fetchWeather, fetchWeatherByCity]);
 

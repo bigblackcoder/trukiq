@@ -1,7 +1,10 @@
 import sql from "@/app/api/utils/sql";
+import { isDemoDataEnabledServer } from "@/app/api/utils/demoMode";
 
 // Generate upcoming grade profile for next 10 miles
 function generateUpcomingGrades() {
+  // This is simulated/demo data. In production we keep demo data off by default.
+  // (Real grade profiles should come from route/terrain data providers.)
   const grades = [];
   let currentMile = 0;
 
@@ -310,9 +313,11 @@ export async function GET(request, { params }) {
       actualTruckId = truckId;
     }
 
+    const demoEnabled = isDemoDataEnabledServer();
+
     // Try to fetch real telemetry data from ELD integration first
     let telemetryData = null;
-    let dataSource = "simulated";
+    let dataSource = "none";
 
     if (actualTruckId) {
       try {
@@ -347,8 +352,8 @@ export async function GET(request, { params }) {
             const realData = latestTelemetry[0];
             const rawData = realData.raw_data ? JSON.parse(realData.raw_data) : {};
 
-            // Transform ELD data to match expected format
-            // Use real data where available, estimate missing fields
+            // Transform ELD data to match expected format.
+            // IMPORTANT: Do not fabricate random values in production.
             telemetryData = {
               speed: realData.speed_mph || 0,
               fuel_level: realData.fuel_percent || 0,
@@ -356,16 +361,16 @@ export async function GET(request, { params }) {
               location_lng: realData.longitude || 0,
               odometer: realData.odometer_miles || 0,
               engine_state: realData.engine_state || "off",
-              // Estimate fields not available from ELD
-              engine_rpm: rawData.engineStates?.[0]?.rpm || 1500 + Math.random() * 300,
-              brake_temp: 175 + Math.random() * 30, // Not available from basic ELD
-              total_weight: 75000 + Math.random() * 5000, // Not available from basic ELD
-              grade_percentage: Math.random() * 6 - 3, // Not available from basic ELD
-              fuel_efficiency: 6.5 + Math.random() * 1.5, // Calculate from history if available
-              air_pressure_primary: 110 + Math.random() * 10,
-              air_pressure_secondary: 108 + Math.random() * 10,
-              engine_temp: rawData.engineStates?.[0]?.engineTemp || 185 + Math.random() * 15,
-              oil_pressure: 45 + Math.random() * 10,
+              // Fields not available from basic ELD are returned as null unless provided in raw_data
+              engine_rpm: rawData.engineStates?.[0]?.rpm ?? null,
+              brake_temp: null,
+              total_weight: null,
+              grade_percentage: null,
+              fuel_efficiency: null,
+              air_pressure_primary: null,
+              air_pressure_secondary: null,
+              engine_temp: rawData.engineStates?.[0]?.engineTemp ?? null,
+              oil_pressure: null,
               timestamp: realData.recorded_at,
             };
 
@@ -377,29 +382,49 @@ export async function GET(request, { params }) {
       }
     }
 
-    // If no real data found, generate simulated data
+    // If no real data found:
+    // - In demo/dev: allow simulated data
+    // - In production: return data_source=none (UI should show empty state)
     if (!telemetryData) {
+      if (!demoEnabled) {
+        return Response.json({
+          timestamp: new Date().toISOString(),
+          truck_id: actualTruckId || truckId,
+          data_source: "none",
+        });
+      }
       telemetryData = generateSimulatedTelemetry(actualTruckId || "simulated");
+      dataSource = "simulated";
     }
 
-    // Add grade intelligence and alerts (these are computed, not from ELD)
-    const upcomingGrades = generateUpcomingGrades();
-    const brakeTemperaturePredictions = predictBrakeTemperature(
-      telemetryData.brake_temp,
-      telemetryData.total_weight,
-      upcomingGrades,
-      telemetryData.speed,
-    );
-    const fuelEfficiencyImpacts = calculateFuelEfficiencyImpact(
-      telemetryData.fuel_efficiency,
-      telemetryData.total_weight,
-      upcomingGrades,
-    );
-    const alerts = generateSmartAlerts(
-      telemetryData,
-      upcomingGrades,
-      brakeTemperaturePredictions,
-    );
+    // Grade intelligence + predictive alerts are demo-grade today (random profile).
+    // Only include these predictions when demo mode is enabled.
+    const upcomingGrades = demoEnabled ? generateUpcomingGrades() : [];
+    const brakeTemperaturePredictions =
+      demoEnabled && telemetryData.brake_temp != null && telemetryData.total_weight != null
+        ? predictBrakeTemperature(
+            telemetryData.brake_temp,
+            telemetryData.total_weight,
+            upcomingGrades,
+            telemetryData.speed,
+          )
+        : [];
+    const fuelEfficiencyImpacts =
+      demoEnabled && telemetryData.fuel_efficiency != null && telemetryData.total_weight != null
+        ? calculateFuelEfficiencyImpact(
+            telemetryData.fuel_efficiency,
+            telemetryData.total_weight,
+            upcomingGrades,
+          )
+        : [];
+    const alerts =
+      demoEnabled && upcomingGrades.length > 0
+        ? generateSmartAlerts(
+            telemetryData,
+            upcomingGrades,
+            brakeTemperaturePredictions,
+          )
+        : [];
 
     // Combine real/simulated data with computed intelligence
     const enhancedTelemetry = {
@@ -412,21 +437,22 @@ export async function GET(request, { params }) {
         next_significant_grade: upcomingGrades.find(
           (g) => Math.abs(g.grade_percentage) >= 3,
         ),
-        max_predicted_brake_temp: Math.max(
-          ...brakeTemperaturePredictions.map((p) => p.predicted_brake_temp),
-        ),
+        max_predicted_brake_temp:
+          brakeTemperaturePredictions.length > 0
+            ? Math.max(...brakeTemperaturePredictions.map((p) => p.predicted_brake_temp))
+            : null,
         average_predicted_efficiency:
-          fuelEfficiencyImpacts.reduce(
-            (sum, impact) => sum + impact.predicted_mpg,
-            0,
-          ) / fuelEfficiencyImpacts.length,
+          fuelEfficiencyImpacts.length > 0
+            ? fuelEfficiencyImpacts.reduce((sum, impact) => sum + impact.predicted_mpg, 0) /
+              fuelEfficiencyImpacts.length
+            : null,
       },
       data_source: dataSource,
     };
 
     return Response.json({
       timestamp: telemetryData.timestamp || new Date().toISOString(),
-      truck_id: actualTruckId || "simulated",
+      truck_id: actualTruckId || (demoEnabled ? "simulated" : truckId),
       ...enhancedTelemetry,
     });
   } catch (error) {

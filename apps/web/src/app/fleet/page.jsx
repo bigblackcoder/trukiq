@@ -41,6 +41,7 @@ import {
 import { CardSpotlight } from "@/components/aceternity/card-spotlight";
 import { MovingBorder } from "@/components/aceternity/moving-border";
 import { cn } from "@/lib/utils";
+import { isDemoDataEnabled } from "@/utils/demoMode";
 
 // Demo trucks for showcase when no real data exists (same as useTruckData.js)
 const DEMO_TRUCKS = [
@@ -92,14 +93,15 @@ export default function FleetManagement() {
         throw new Error(`Error fetching trucks: ${response.status}`);
       }
       const trucksData = await response.json();
-      // Use demo trucks if API returns empty array
-      const finalTrucks = trucksData.length > 0 ? trucksData : DEMO_TRUCKS;
+      // Only use demo trucks if demo mode is enabled
+      const finalTrucks =
+        trucksData.length > 0 ? trucksData : isDemoDataEnabled() ? DEMO_TRUCKS : [];
       setTrucks(finalTrucks);
       setLoading(false);
     } catch (error) {
       console.error("Failed to fetch trucks:", error);
-      // Fallback to demo trucks on error
-      setTrucks(DEMO_TRUCKS);
+      // Only fall back to demo trucks on error if demo mode is enabled
+      setTrucks(isDemoDataEnabled() ? DEMO_TRUCKS : []);
       setLoading(false);
     }
   };

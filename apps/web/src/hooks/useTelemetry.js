@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import { isDemoDataEnabled } from "@/utils/demoMode";
 
 // Demo telemetry data for showcase/investor demos
 const generateDemoTelemetry = (truckId) => ({
@@ -38,6 +39,8 @@ const generateDemoTelemetry = (truckId) => ({
 
 export function useTelemetry(selectedTruck) {
   const [telemetryData, setTelemetryData] = useState(null);
+  const [isLoading, setIsLoading] = useState(false);
+  const [error, setError] = useState(null);
 
   useEffect(() => {
     if (selectedTruck) {
@@ -47,29 +50,38 @@ export function useTelemetry(selectedTruck) {
       }, 3000); // Update every 3 seconds
 
       return () => clearInterval(interval);
+    } else {
+      setTelemetryData(null);
+      setIsLoading(false);
+      setError(null);
     }
   }, [selectedTruck]);
 
   const fetchTelemetryData = async (truckId) => {
     try {
+      setIsLoading(true);
+      setError(null);
       const response = await fetch(`/api/telemetry/${truckId}`);
       if (!response.ok) {
         throw new Error(`Error fetching telemetry: ${response.status}`);
       }
       const data = await response.json();
 
-      // Use demo data if API returns empty/null
+      // Only use demo data if demo mode is enabled
       if (!data || Object.keys(data).length === 0) {
-        setTelemetryData(generateDemoTelemetry(truckId));
+        setTelemetryData(isDemoDataEnabled() ? generateDemoTelemetry(truckId) : null);
       } else {
         setTelemetryData(data);
       }
     } catch (error) {
       console.error("Failed to fetch telemetry:", error);
-      // Fallback to demo telemetry on error
-      setTelemetryData(generateDemoTelemetry(truckId));
+      setError(error);
+      // Only fall back to demo telemetry on error if demo mode is enabled
+      setTelemetryData(isDemoDataEnabled() ? generateDemoTelemetry(truckId) : null);
+    } finally {
+      setIsLoading(false);
     }
   };
 
-  return telemetryData;
+  return { telemetryData, isLoading, error, refetch: () => selectedTruck && fetchTelemetryData(selectedTruck.id) };
 }

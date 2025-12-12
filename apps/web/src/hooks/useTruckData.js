@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import { isDemoDataEnabled } from "@/utils/demoMode";
 
 // Demo trucks for showcase/investor demos when no real data exists
 const DEMO_TRUCKS = [
@@ -34,6 +35,7 @@ export function useTruckData() {
   const [trucks, setTrucks] = useState([]);
   const [selectedTruck, setSelectedTruck] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
 
   useEffect(() => {
     fetchTrucks();
@@ -41,30 +43,41 @@ export function useTruckData() {
 
   const fetchTrucks = async () => {
     try {
+      setError(null);
       const response = await fetch("/api/trucks");
       if (!response.ok) {
         throw new Error(`Error fetching trucks: ${response.status}`);
       }
       const trucksData = await response.json();
 
-      // Use demo trucks if API returns empty array (for demo/showcase)
-      const finalTrucks = trucksData.length > 0 ? trucksData : DEMO_TRUCKS;
+      // Only use demo trucks if demo mode is enabled
+      const demoEnabled = isDemoDataEnabled();
+      const finalTrucks =
+        trucksData.length > 0 ? trucksData : demoEnabled ? DEMO_TRUCKS : [];
 
       setTrucks(finalTrucks);
       if (finalTrucks.length > 0) {
         setSelectedTruck(
           finalTrucks.find((truck) => truck.is_active) || finalTrucks[0],
         );
+      } else {
+        setSelectedTruck(null);
       }
       setLoading(false);
     } catch (error) {
       console.error("Failed to fetch trucks:", error);
-      // Fallback to demo trucks on error
-      setTrucks(DEMO_TRUCKS);
-      setSelectedTruck(DEMO_TRUCKS[0]);
+      setError(error);
+      // Only fall back to demo trucks if demo mode is enabled
+      if (isDemoDataEnabled()) {
+        setTrucks(DEMO_TRUCKS);
+        setSelectedTruck(DEMO_TRUCKS[0]);
+      } else {
+        setTrucks([]);
+        setSelectedTruck(null);
+      }
       setLoading(false);
     }
   };
 
-  return { trucks, selectedTruck, setSelectedTruck, loading };
+  return { trucks, selectedTruck, setSelectedTruck, loading, error, refetch: fetchTrucks };
 }

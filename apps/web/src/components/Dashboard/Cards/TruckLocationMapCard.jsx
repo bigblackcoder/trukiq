@@ -18,10 +18,14 @@ export function TruckLocationMapCard({
   // Access Google Maps API key from context (runtime config)
   const { apiKey: API_KEY, isLoading: isLoadingApiKey } = useGoogleMapsApiKey();
 
-  // Default to Los Angeles if no telemetry data
-  const position = telemetryData
-    ? { lat: telemetryData.location_lat, lng: telemetryData.location_lng }
-    : { lat: 34.0522, lng: -118.2437 };
+  const hasPosition =
+    telemetryData?.location_lat != null &&
+    telemetryData?.location_lng != null &&
+    Number.isFinite(Number(telemetryData.location_lat)) &&
+    Number.isFinite(Number(telemetryData.location_lng));
+  const position = hasPosition
+    ? { lat: Number(telemetryData.location_lat), lng: Number(telemetryData.location_lng) }
+    : null;
 
   const dropdownOptions = [
     {
@@ -74,6 +78,16 @@ export function TruckLocationMapCard({
               <p className="text-sm text-gray-500">Loading map...</p>
             </div>
           </div>
+        ) : !position ? (
+          <div className="flex items-center justify-center h-full bg-gray-100">
+            <div className="text-center">
+              <MapPin className="w-8 h-8 text-gray-400 mx-auto mb-2" />
+              <p className="text-sm text-gray-600">No live location yet</p>
+              <p className="text-xs text-gray-400">
+                Connect an ELD integration to see real-time location
+              </p>
+            </div>
+          </div>
         ) : API_KEY ? (
           <APIProvider apiKey={API_KEY}>
             <Map
@@ -114,7 +128,7 @@ export function TruckLocationMapCard({
         <div>
           <span className="text-gray-500">Location:</span>
           <span className="ml-2 font-medium text-gray-900">
-            Los Angeles, CA
+            {position ? `${position.lat.toFixed(4)}, ${position.lng.toFixed(4)}` : "--"}
           </span>
         </div>
         <div>

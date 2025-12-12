@@ -1,7 +1,8 @@
 import sql from "@/app/api/utils/sql";
+import { isDemoDataEnabledServer } from "@/app/api/utils/demoMode";
 
 // Generate fuel management data
-function generateFuelManagement(telemetryData) {
+function generateFuelManagement(telemetryData, demoEnabled = false) {
   const {
     location_lat,
     location_lng,
@@ -16,8 +17,9 @@ function generateFuelManagement(telemetryData) {
   const currentFuelGallons = (fuel_level / 100) * tankCapacity;
   const fuelRange = currentFuelGallons * fuel_efficiency;
 
-  // Generate nearby fuel stations (simulated)
-  const fuelStations = [
+  // Nearby fuel stations are simulated/demo data in this codebase today.
+  // In production we keep demo data off by default.
+  const fuelStations = demoEnabled ? [
     {
       name: "Pilot Flying J",
       distance: 15.2,
@@ -54,15 +56,21 @@ function generateFuelManagement(telemetryData) {
       brand: "independent",
       rating: 3.7,
     },
-  ];
+  ] : [];
 
   // Calculate cost optimizations
-  const cheapestStation = fuelStations.reduce((prev, curr) =>
-    curr.diesel_price < prev.diesel_price ? curr : prev,
-  );
-  const nearestStation = fuelStations.reduce((prev, curr) =>
-    curr.distance < prev.distance ? curr : prev,
-  );
+  const cheapestStation =
+    fuelStations.length > 0
+      ? fuelStations.reduce((prev, curr) =>
+          curr.diesel_price < prev.diesel_price ? curr : prev,
+        )
+      : null;
+  const nearestStation =
+    fuelStations.length > 0
+      ? fuelStations.reduce((prev, curr) =>
+          curr.distance < prev.distance ? curr : prev,
+        )
+      : null;
 
   // Fuel efficiency predictions based on current conditions
   const baseEfficiency = fuel_efficiency;
@@ -78,8 +86,13 @@ function generateFuelManagement(telemetryData) {
 
   // Cost calculations
   const fuelCostPer100Miles =
-    (100 / fuel_efficiency) * cheapestStation.diesel_price;
-  const monthlySavings = calculateMonthlySavings(fuelStations, fuel_efficiency);
+    cheapestStation && fuel_efficiency
+      ? (100 / fuel_efficiency) * cheapestStation.diesel_price
+      : null;
+  const monthlySavings =
+    fuelStations.length > 0 && fuel_efficiency
+      ? calculateMonthlySavings(fuelStations, fuel_efficiency)
+      : null;
 
   // Generate fuel alerts
   const alerts = [];
@@ -125,23 +138,33 @@ function generateFuelManagement(telemetryData) {
     recommendations: {
       cheapest_station: cheapestStation,
       nearest_station: nearestStation,
-      optimal_station: calculateOptimalStation(
-        fuelStations,
-        currentFuelGallons,
-        fuel_efficiency,
-      ),
+      optimal_station:
+        fuelStations.length > 0
+          ? calculateOptimalStation(
+              fuelStations,
+              currentFuelGallons,
+              fuel_efficiency,
+            )
+          : null,
     },
     efficiency_analysis: {
       current_mpg: baseEfficiency,
       predicted_efficiency: predictedEfficiency,
-      speed_impact: `Driving at ${speed} mph vs 65 mph costs $${((100 / predictedEfficiency.at_65mph - 100 / baseEfficiency) * cheapestStation.diesel_price).toFixed(2)} per 100 miles`,
+      speed_impact:
+        cheapestStation && predictedEfficiency?.at_65mph && baseEfficiency
+          ? `Driving at ${speed} mph vs 65 mph costs $${(
+              (100 / predictedEfficiency.at_65mph - 100 / baseEfficiency) *
+              cheapestStation.diesel_price
+            ).toFixed(2)} per 100 miles`
+          : "Speed impact unavailable",
       weight_impact: `Current load reduces efficiency by ${(weightFactor * 0.5).toFixed(1)} MPG`,
     },
     cost_analysis: {
-      cost_per_100_miles: fuelCostPer100Miles.toFixed(2),
-      monthly_fuel_budget: ((fuelCostPer100Miles * 12000) / 100).toFixed(0), // Assume 12k miles/month
-      potential_monthly_savings: monthlySavings.toFixed(0),
-      best_price_station: cheapestStation.name,
+      cost_per_100_miles: fuelCostPer100Miles != null ? fuelCostPer100Miles.toFixed(2) : null,
+      monthly_fuel_budget:
+        fuelCostPer100Miles != null ? ((fuelCostPer100Miles * 12000) / 100).toFixed(0) : null, // Assume 12k miles/month
+      potential_monthly_savings: monthlySavings != null ? monthlySavings.toFixed(0) : null,
+      best_price_station: cheapestStation?.name || null,
     },
     alerts,
     stations_in_range: stationsInRange.length,
@@ -177,6 +200,7 @@ function calculateMonthlySavings(stations, efficiency) {
 // Get fuel management data for a truck
 export async function GET(request) {
   try {
+    const demoEnabled = isDemoDataEnabledServer();
     const { auth } = await import("@/auth");
     const session = await auth();
     if (!session || !session.user?.id) {
@@ -190,14 +214,12 @@ export async function GET(request) {
     const truck_id = searchParams.get("truck_id");
 
     if (!truck_id) {
-      // Return empty/default fuel data if no truck_id provided
+      // No mocked defaults in production: caller should provide truck_id
       return Response.json({
         truck_id: null,
         timestamp: new Date().toISOString(),
-        current_fuel_level: 75,
-        efficiency: 7.0,
-        stations: [],
-        message: "truck_id parameter is recommended for accurate fuel data"
+        data_source: "none",
+        message: "truck_id parameter is required",
       });
     }
 
@@ -229,7 +251,7 @@ export async function GET(request) {
 
     // Try to get real telemetry data from ELD integration first
     let latestTelemetry = null;
-    let dataSource = "simulated";
+    let dataSource = "none";
 
     try {
       // Check if truck has a mapped ELD vehicle
@@ -285,8 +307,17 @@ export async function GET(request) {
       }
     }
 
-    // If still no data, generate simulated
+    // If still no data:
+    // - In demo/dev: allow a stub
+    // - In production: return data_source=none
     if (!latestTelemetry) {
+      if (!demoEnabled) {
+        return Response.json({
+          truck_id,
+          timestamp: new Date().toISOString(),
+          data_source: "none",
+        });
+      }
       latestTelemetry = {
         fuel_level: 75,
         fuel_efficiency: 7.0,
@@ -298,7 +329,7 @@ export async function GET(request) {
       dataSource = "simulated";
     }
 
-    const fuelData = generateFuelManagement(latestTelemetry);
+    const fuelData = generateFuelManagement(latestTelemetry, demoEnabled);
     fuelData.data_source = dataSource;
 
     return Response.json({

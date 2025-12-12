@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import { isDemoDataEnabled } from "@/utils/demoMode";
 
 // Demo fuel data for showcase/investor demos
 const generateDemoFuelData = (truckId) => ({
@@ -35,6 +36,8 @@ const generateDemoFuelData = (truckId) => ({
 
 export function useFuelData(selectedTruck) {
   const [fuelData, setFuelData] = useState(null);
+  const [isLoading, setIsLoading] = useState(false);
+  const [error, setError] = useState(null);
 
   useEffect(() => {
     if (selectedTruck) {
@@ -44,29 +47,38 @@ export function useFuelData(selectedTruck) {
       }, 3000); // Update every 3 seconds
 
       return () => clearInterval(interval);
+    } else {
+      setFuelData(null);
+      setIsLoading(false);
+      setError(null);
     }
   }, [selectedTruck]);
 
   const fetchFuelData = async (truckId) => {
     try {
+      setIsLoading(true);
+      setError(null);
       const response = await fetch(`/api/fuel?truck_id=${truckId}`);
       if (!response.ok) {
         throw new Error(`Error fetching fuel data: ${response.status}`);
       }
       const data = await response.json();
 
-      // Use demo data if API returns empty/null
+      // Only use demo data if demo mode is enabled
       if (!data || Object.keys(data).length === 0) {
-        setFuelData(generateDemoFuelData(truckId));
+        setFuelData(isDemoDataEnabled() ? generateDemoFuelData(truckId) : null);
       } else {
         setFuelData(data);
       }
     } catch (error) {
       console.error("Failed to fetch fuel data:", error);
-      // Fallback to demo fuel data on error
-      setFuelData(generateDemoFuelData(truckId));
+      setError(error);
+      // Only fall back to demo fuel data on error if demo mode is enabled
+      setFuelData(isDemoDataEnabled() ? generateDemoFuelData(truckId) : null);
+    } finally {
+      setIsLoading(false);
     }
   };
 
-  return fuelData;
+  return { fuelData, isLoading, error, refetch: () => selectedTruck && fetchFuelData(selectedTruck.id) };
 }
