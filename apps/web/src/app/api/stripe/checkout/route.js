@@ -86,7 +86,9 @@ export async function POST(request) {
         },
       ],
       customer_email: userEmail || undefined,
-      success_url: `${baseUrl}/dashboard?success=true&session_id={CHECKOUT_SESSION_ID}`,
+      // NOTE: Our app's "dashboard" lives at `/` (apps/web/src/app/page.jsx).
+      // Use a dedicated confirmation page after checkout and provide a `/dashboard` alias route for legacy links.
+      success_url: `${baseUrl}/checkout/success?session_id={CHECKOUT_SESSION_ID}`,
       cancel_url: `${baseUrl}/pricing?canceled=true`,
       subscription_data: {
         trial_period_days: 7, // 7-day free trial
