@@ -1,9 +1,16 @@
 import ExceptionsManager from 'react-native/Libraries/Core/ExceptionsManager';
 
 if (__DEV__) {
-  ExceptionsManager.handleException = (error, isFatal) => {
-    // no-op
-  };
+  try {
+    const descriptor = Object.getOwnPropertyDescriptor(ExceptionsManager, 'handleException');
+    if (!descriptor || descriptor.writable) {
+      ExceptionsManager.handleException = (error, isFatal) => {
+        // no-op
+      };
+    }
+  } catch (error) {
+    console.warn('Unable to override ExceptionsManager.handleException in dev mode:', error);
+  }
 }
 
 import 'react-native-url-polyfill/auto';
