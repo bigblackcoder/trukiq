@@ -1,5 +1,4 @@
-import pkg from 'uuid';
-const { v4: uuidv4 } = pkg;
+import { v4 as uuidv4 } from 'uuid';
 
 /**
  * Samsara OAuth Connect - Initiates OAuth flow

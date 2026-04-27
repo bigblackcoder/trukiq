@@ -4,18 +4,52 @@
 		"appVersionSource": "remote"
 	},
 	"build": {
+		"base": {
+			"env": {
+				"EXPO_PUBLIC_BASE_URL": "https://trukiq-app.vercel.app",
+				"EXPO_PUBLIC_PROXY_BASE_URL": "https://trukiq-app.vercel.app",
+				"EXPO_PUBLIC_HOST": "trukiq-app.vercel.app",
+				"EXPO_PUBLIC_PROJECT_GROUP_ID": "trukiq"
+			}
+		},
 		"development": {
+			"extends": "base",
 			"developmentClient": true,
-			"distribution": "internal"
+			"distribution": "internal",
+			"ios": {
+				"simulator": true
+			}
+		},
+		"development-device": {
+			"extends": "base",
+			"developmentClient": true,
+			"distribution": "internal",
+			"ios": {
+				"simulator": false
+			}
 		},
 		"preview": {
-			"distribution": "internal"
+			"extends": "base",
+			"distribution": "internal",
+			"ios": {
+				"simulator": false
+			}
 		},
 		"production": {
-			"autoIncrement": true
+			"extends": "base",
+			"autoIncrement": true,
+			"ios": {
+				"image": "latest"
+			}
 		}
 	},
 	"submit": {
-		"production": {}
+		"production": {
+			"ios": {
+				"appleId": "YOUR_APPLE_ID@email.com",
+				"ascAppId": "YOUR_APP_STORE_CONNECT_APP_ID",
+				"appleTeamId": "YOUR_APPLE_TEAM_ID"
+			}
+		}
 	}
 }

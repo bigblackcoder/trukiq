@@ -1,9 +1,22 @@
 {
-	"name": "mobile",
+	"name": "trukiq-mobile",
 	"main": "index",
 	"version": "1.0.0",
 	"scripts": {
-		"postinstall": "patch-package"
+		"postinstall": "patch-package",
+		"start": "expo start",
+		"ios": "expo run:ios",
+		"ios:sim": "expo start --ios",
+		"android": "expo run:android",
+		"prebuild": "expo prebuild",
+		"prebuild:clean": "expo prebuild --clean",
+		"build:dev": "eas build --profile development --platform ios",
+		"build:dev:sim": "eas build --profile development --platform ios",
+		"build:preview": "eas build --profile preview --platform ios",
+		"build:prod": "eas build --profile production --platform ios",
+		"submit:ios": "eas submit --platform ios --profile production",
+		"build:submit:ios": "eas build --profile production --platform ios --auto-submit",
+		"update": "eas update --auto"
 	},
 	"dependencies": {
 		"@expo-google-fonts/dev": "^0.4.7",

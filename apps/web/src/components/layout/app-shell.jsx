@@ -11,7 +11,7 @@ import {
   Calculator,
   Truck,
 } from "lucide-react";
-import { useLocation } from "react-router-dom";
+import { useLocation } from "react-router";
 
 const dockItems = [
   { title: "Dashboard", icon: <Activity className="w-full h-full" />, href: "/" },

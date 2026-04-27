@@ -13,7 +13,7 @@ import {
   Search,
   CreditCard,
 } from "lucide-react";
-import { useLocation } from "react-router-dom";
+import { useLocation } from "react-router";
 import { useUserRole } from "@/hooks/useUserRole";
 import { useUserProfile } from "@/hooks/useUserProfile";
 import { canManageFleet, canViewInsights, canAnalyzeLoads, getRoleDisplayName } from "@/utils/permissions";

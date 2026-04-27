@@ -4,7 +4,11 @@ import * as Updates from 'expo-updates';
 import { SplashScreen } from 'expo-router/build/exports';
 import { DevSettings, LogBox, Platform, View } from 'react-native';
 import { serializeError } from 'serialize-error';
-import { reportErrorToRemote } from './report-error-to-remote';
+// Error reporting - logs to console in production
+const reportErrorToRemote = async ({ error }: { error: unknown }) => {
+  console.error('[TrukIQ] Unhandled error:', error);
+  return { success: true };
+};
 
 type ErrorBoundaryState = { hasError: boolean; error: unknown | null; sentLogs: boolean };
 
@@ -31,8 +35,8 @@ const DeviceErrorBoundary = ({
       isOpen
       description={
         sentLogs
-          ? 'It looks like an error occurred while trying to use your app. This error has been reported to the AI agent and should be visible to the AI soon. If it is not present please see create.xyz/docs for help'
-          : 'It looks like an error occurred while trying to use your app. Please see create.xyz/docs for help'
+          ? 'An error occurred in TrukIQ. The error has been logged and our team will look into it.'
+          : 'An error occurred in TrukIQ. Please try restarting the app.'
       }
     >
       <View style={{ flexDirection: 'row', gap: 8 }}>

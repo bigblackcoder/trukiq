@@ -1,6 +1,6 @@
 "use client";
 
-import { Link, Navigate } from "react-router-dom";
+import { Link, Navigate } from "react-router";
 import useUser from "@/utils/useUser";
 import { useTruckData } from "@/hooks/useTruckData";
 import { useTelemetry } from "@/hooks/useTelemetry";

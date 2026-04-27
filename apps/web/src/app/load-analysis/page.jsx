@@ -9,7 +9,7 @@
  */
 
 import { useState, useEffect } from "react";
-import { useSearchParams } from "react-router-dom";
+import { useSearchParams } from "react-router";
 import { Truck, History, Sparkles } from "lucide-react";
 import { toast } from "sonner";
 

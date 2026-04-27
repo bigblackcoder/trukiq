@@ -1,18 +1,3 @@
-import ExceptionsManager from 'react-native/Libraries/Core/ExceptionsManager';
-
-if (__DEV__) {
-  try {
-    const descriptor = Object.getOwnPropertyDescriptor(ExceptionsManager, 'handleException');
-    if (!descriptor || descriptor.writable) {
-      ExceptionsManager.handleException = (error, isFatal) => {
-        // no-op
-      };
-    }
-  } catch (error) {
-    console.warn('Unable to override ExceptionsManager.handleException in dev mode:', error);
-  }
-}
-
 import 'react-native-url-polyfill/auto';
 import './src/__create/polyfills';
 global.Buffer = require('buffer').Buffer;
