@@ -5,5 +5,11 @@
   "scripts": {
     "dev": "cd apps/web && npm run dev",
     "build": "cd apps/web && npm install --legacy-peer-deps && npm run build"
+  },
+  "overrides": {
+    "esbuild": ">=0.25.0",
+    "tar": ">=7.5.11",
+    "node-fetch": ">=2.6.7",
+    "estree-util-value-to-estree": ">=3.3.3"
   }
 }
